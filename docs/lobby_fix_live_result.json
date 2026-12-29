@@ -1,0 +1,117 @@
+{
+ "base": "https://together-tetris.vercel.app",
+ "live": false,
+ "passed": 4,
+ "total": 4,
+ "results": [
+  {
+   "viewport": "390x660",
+   "ok": true,
+   "overlapFree": true,
+   "emptyBottom<=codeTop": true,
+   "emptyBottom": 465.609375,
+   "codeTop": 471.609375,
+   "gap": 6.0,
+   "emptyFits": true,
+   "emptyScrollH": 174,
+   "emptyClientH": 174,
+   "shareOk": true,
+   "noScroll": true,
+   "docScroll": [
+    390,
+    660
+   ],
+   "pMenuScroll": [
+    614,
+    614
+   ],
+   "shareRect": [
+    578.40625,
+    614.40625
+   ],
+   "shot": "/workspace/products/together-tetris/docs/lobby_fix_390x660_live.png"
+  },
+  {
+   "viewport": "390x844",
+   "ok": true,
+   "overlapFree": true,
+   "emptyBottom<=codeTop": true,
+   "emptyBottom": 616.21875,
+   "codeTop": 624.21875,
+   "gap": 8.0,
+   "emptyFits": true,
+   "emptyScrollH": 281,
+   "emptyClientH": 281,
+   "shareOk": true,
+   "noScroll": true,
+   "docScroll": [
+    390,
+    844
+   ],
+   "pMenuScroll": [
+    798,
+    798
+   ],
+   "shareRect": [
+    754.40625,
+    794.40625
+   ],
+   "shot": "/workspace/products/together-tetris/docs/lobby_fix_390x844_live.png"
+  },
+  {
+   "viewport": "360x620",
+   "ok": true,
+   "overlapFree": true,
+   "emptyBottom<=codeTop": true,
+   "emptyBottom": 425.609375,
+   "codeTop": 431.609375,
+   "gap": 6.0,
+   "emptyFits": true,
+   "emptyScrollH": 134,
+   "emptyClientH": 134,
+   "shareOk": true,
+   "noScroll": true,
+   "docScroll": [
+    360,
+    620
+   ],
+   "pMenuScroll": [
+    574,
+    574
+   ],
+   "shareRect": [
+    538.40625,
+    574.40625
+   ],
+   "shot": "/workspace/products/together-tetris/docs/lobby_fix_360x620_live.png"
+  },
+  {
+   "viewport": "320x568",
+   "ok": true,
+   "overlapFree": true,
+   "emptyBottom<=codeTop": true,
+   "emptyBottom": 373.609375,
+   "codeTop": 379.609375,
+   "gap": 6.0,
+   "emptyFits": true,
+   "emptyScrollH": 82,
+   "emptyClientH": 82,
+   "shareOk": true,
+   "noScroll": true,
+   "docScroll": [
+    320,
+    568
+   ],
+   "pMenuScroll": [
+    522,
+    522
+   ],
+   "shareRect": [
+    486.40625,
+    522.40625
+   ],
+   "shot": "/workspace/products/together-tetris/docs/lobby_fix_320x568_live.png"
+  }
+ ],
+ "console_errors": []
+}

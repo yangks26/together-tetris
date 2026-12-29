@@ -459,7 +459,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
 .addroom { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; border: 1px dashed #3a4f7a; background: rgba(23, 33, 54, .35); color: var(--muted); font-weight: 700; font-size: 13px; }
 .addroom:hover { border-color: var(--accent); color: var(--fg); }
 .addroom .plus { font-size: 17px; line-height: 1; }
-.rooms-empty { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 22px 12px 26px; text-align: center; }
+.rooms-empty { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 22px 12px 26px; text-align: center; min-height: 0; overflow: auto; }
 .re-card { width: 58px; height: 58px; border-radius: 16px; border: 1px dashed #3a4f7a; display: grid; place-items: center; font-family: var(--font-display); font-size: 30px; color: var(--accent); background: rgba(23, 33, 54, .5); margin-bottom: 6px; }
 .re-t { margin: 0; font-weight: 700; font-size: 15px; }
 .re-s { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
@@ -543,9 +543,9 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
 @media (max-width: 899px), (max-height: 559px) {
   .lbody { display: flex; flex-direction: column; gap: 8px; padding: 0 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
   .lmain, .lside { display: contents; }
-  .lrooms, .lusers, .lchat { background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; flex: 1; }
+  .lrooms, .lusers, .lchat { background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
   .rooms { flex: 1; min-height: 0; overflow: auto; }
-  .rooms-empty { flex: 1; }
+  .rooms-empty { flex: 1; min-height: 0; overflow: auto; }
   .users { flex: 1; max-height: none; }
   .lcode { flex: none; background: rgba(23, 33, 54, .8); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 8px; }
   .lcode .lsechead { margin-bottom: 4px; }
@@ -647,6 +647,30 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   #pMenu.lobby .rooms-empty .re-s { display: none; }
   #pMenu.lobby .lacts .btn { min-height: 36px; }
   #pMenu.lobby .lbar { padding-top: 6px; padding-bottom: 6px; }
+}
+/* short portrait phones (KakaoTalk in-app 390×660, 360×620, 320×568) — compact lobby:
+   the empty-room card, code box and share button all fit on one screen without overlap or scroll */
+@media (max-width: 899px) and (min-height: 521px) and (max-height: 760px) {
+  #pMenu.lobby .lbar { padding: 6px 12px 4px; gap: 6px 12px; }
+  #pMenu.lobby .lacts { gap: 4px; }
+  #pMenu.lobby .lacts .btn { min-height: 34px; padding: 0 6px; font-size: 12px; border-radius: 9px; }
+  #pMenu.lobby .ltabs { padding: 0 12px 4px; gap: 5px; }
+  #pMenu.lobby .ltab { height: 32px; font-size: 12.5px; }
+  #pMenu.lobby .lbody { gap: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  #pMenu.lobby .rooms-empty { padding: 6px 8px; gap: 2px; overflow: auto; align-content: safe center; }
+  #pMenu.lobby .rooms-empty .re-card { width: 44px; height: 44px; border-radius: 12px; font-size: 22px; margin-bottom: 2px; }
+  #pMenu.lobby .rooms-empty .re-t { margin-bottom: 0; font-size: 14px; }
+  #pMenu.lobby .rooms-empty .re-s { margin-bottom: 4px; font-size: 11.5px; }
+  #pMenu.lobby .rooms-empty .btn { min-height: 36px; padding: 0 18px; font-size: 12.5px; }
+  #pMenu.lobby .lcode { padding: 6px 8px; }
+  #pMenu.lobby .lcode .lsechead { margin-bottom: 2px; }
+  #pMenu.lobby .lcode .lsechead h2 { font-size: 12px; }
+  #pMenu.lobby .lcode .coderow input { height: 34px; }
+  #pMenu.lobby .lcode .coderow .btn { min-height: 34px; padding: 0 12px; font-size: 12.5px; }
+  #pMenu.lobby .lcode .coderow2 { margin-top: 4px; }
+  #pMenu.lobby .lcode .coderow2 .btn.sm { min-height: 28px; padding: 0 8px; font-size: 11.5px; }
+  #pMenu.lobby .lfoot { gap: 4px; }
+  #pMenu.lobby .lfoot .sharebtn, #pMenu.lobby .lfoot .installbtn { min-height: 36px; font-size: 12px; }
 }
 
 /* ---------- wide screens (PC): full-screen lobby dashboard + 2-column waiting room ---------- */
