@@ -357,25 +357,35 @@ function setupPwa() {
   const reqFs = root.requestFullscreen || root.webkitRequestFullscreen;
   const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   let deferred = null;
+  const isMobile = isIOS || isAndroid;
+  // 인앱 브라우저(카톡·네이버·인스타 등)에서는 브라우저 밖으로 먼저 나가야 설치할 수 있어서 그 안내를 맨 앞에 둔다
+  const inAppFirst = isIOS
+    ? '오른쪽 아래(또는 위) ⋮ 메뉴 → “다른 브라우저로 열기”(Safari) → Safari의 공유 버튼에서 “홈 화면에 추가”(앱으로 설치)를 눌러요.'
+    : '오른쪽 아래(또는 위) ⋮ 메뉴 → “다른 브라우저로 열기”(Chrome) → “앱으로 설치”를 눌러요.';
   const steps = isIOS
     ? ['화면 아래(또는 위)에 있는 공유 버튼(네모에서 화살표가 나온 모양)을 눌러요.', '메뉴를 위로 밀어서 “홈 화면에 추가”를 눌러요.', '오른쪽 위 “추가”를 누르면 끝! 이제 홈 화면의 아이콘으로 열면 주소창 없이 꽉 찬 화면이에요.']
     : ['브라우저 오른쪽 위의 ⋮ 메뉴를 눌러요.', '“홈 화면에 추가” 또는 “앱 설치”를 눌러요.', '“추가”(또는 “설치”)를 누르면 끝! 홈 화면의 아이콘으로 열면 주소창이 없어요.'];
+  if (inApp) steps.unshift(inAppFirst);
   const note = isIOS
     ? (inApp ? '지금은 카카오톡 같은 앱 안에서 열린 것 같아요. 오른쪽 아래(또는 위) 메뉴에서 “Safari로 열기”를 먼저 누른 뒤 위 순서대로 해 주세요.' : '아이폰은 사파리(Safari)에서만 추가할 수 있어요. 애플 정책상 버튼 한 번으로 자동 추가는 안 돼요.')
     : (inApp ? '지금은 카카오톡 같은 앱 안에서 열린 것 같아요. 메뉴의 “다른 브라우저로 열기”로 크롬에서 열면 설치 버튼이 나와요.' : '');
+  function ensureSteps() {
+    if (el.a2hsSteps.children.length) return;
+    steps.forEach((t) => { const li = document.createElement('li'); li.textContent = t; el.a2hsSteps.appendChild(li); });
+    el.a2hsNote.textContent = note;
+    el.a2hsNote.hidden = !note;
+  }
   function refresh() {
     const inStandalone = standalone();
     el.btnFs.hidden = !reqFs || (inStandalone && !fsOn());
     const fs = fsOn();
     el.btnFs.textContent = fs ? '⤡' : '⛶';
     el.btnFs.setAttribute('aria-label', fs ? '전체 화면 끄기' : '전체 화면');
-    el.btnInstall.hidden = !deferred || inStandalone;
-    el.a2hs.hidden = inStandalone || !(isIOS || (isAndroid && !deferred));
-    if (!el.a2hs.hidden && !el.a2hsSteps.children.length) {
-      steps.forEach((t) => { const li = document.createElement('li'); li.textContent = t; el.a2hsSteps.appendChild(li); });
-      el.a2hsNote.textContent = note;
-      el.a2hsNote.hidden = !note;
-    }
+    // beforeinstallprompt 가 없어도(카톡 인앱·iOS 등) 모바일에서는 '앱으로 설치' 버튼을 항상 보여 주고, 누르면 홈 화면 추가 방법을 연다
+    el.btnInstall.hidden = inStandalone || !(deferred || isMobile);
+    el.btnInstall.textContent = deferred ? '앱으로 설치 (주소창 없이 전체 화면)' : '📲 앱으로 설치 (홈 화면에 추가)';
+    el.a2hs.hidden = inStandalone || !(isIOS || inApp || (isAndroid && !deferred));
+    if (!el.a2hs.hidden) ensureSteps();
   }
   el.btnFs.addEventListener('click', () => {
     try {
@@ -384,9 +394,18 @@ function setupPwa() {
     } catch (e) {}
   });
   el.btnInstall.addEventListener('click', () => {
-    if (!deferred) return;
-    const d = deferred; deferred = null; refresh();
-    try { d.prompt(); } catch (e) {}
+    if (deferred) {
+      const d = deferred; deferred = null; refresh();
+      try { d.prompt(); } catch (e) {}
+      return;
+    }
+    // 자동 설치 프롬프트가 없는 환경: 홈 화면에 추가 안내(#a2hs)를 펼쳐 바로 보여 준다
+    try {
+      el.a2hs.hidden = false;
+      ensureSteps();
+      el.a2hs.open = true;
+      el.a2hs.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } catch (e) {}
   });
   try {
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; refresh(); });

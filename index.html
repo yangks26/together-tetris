@@ -545,7 +545,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   .lmain, .lside { display: contents; }
   .lrooms, .lusers, .lchat { background: transparent; border: 0; padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
   .rooms { flex: 1; min-height: 0; overflow: auto; }
-  .rooms-empty { flex: 1; min-height: 0; overflow: auto; }
+  .rooms-empty { flex: 1; min-height: 0; overflow: auto; padding: 16px 12px 18px; }
   .users { flex: 1; max-height: none; }
   .lcode { flex: none; background: rgba(23, 33, 54, .8); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 8px; }
   .lcode .lsechead { margin-bottom: 4px; }
@@ -629,7 +629,8 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   #pMenu.lobby .lcode .coderow .btn { min-height: 30px; padding: 0 10px; font-size: 12px; }
   #pMenu.lobby .lfoot { padding-top: 0; }
   #pMenu.lobby .lfoot .sharebtn, #pMenu.lobby .lfoot .installbtn { min-height: 30px; font-size: 12px; }
-  #pMenu.lobby .lfoot .note, #pMenu.lobby .lfoot .guide { display: none; }
+  #pMenu.lobby .lfoot .note { display: none; }
+  #pMenu.lobby .lfoot #a2hs:not([open]) { display: none; }
   #pMenu.lobby .rooms-empty { padding: 4px 8px; overflow: auto; }
   #pMenu.lobby .rooms-empty .re-card, #pMenu.lobby .rooms-empty .re-s { display: none; }
   #pMenu.lobby .rooms-empty .re-t { margin-bottom: 5px; font-size: 13px; }
@@ -649,8 +650,8 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   #pMenu.lobby .lbar { padding-top: 6px; padding-bottom: 6px; }
 }
 /* short portrait phones (KakaoTalk in-app 390×660, 360×620, 320×568) — compact lobby:
-   the empty-room card, code box and share button all fit on one screen without overlap or scroll */
-@media (max-width: 899px) and (min-height: 521px) and (max-height: 760px) {
+   the empty-room card, code box, share and install buttons all fit on one screen without overlap or scroll */
+@media (max-width: 899px) and (min-height: 521px) and (max-height: 800px) {
   #pMenu.lobby .lbar { padding: 6px 12px 4px; gap: 6px 12px; }
   #pMenu.lobby .lacts { gap: 4px; }
   #pMenu.lobby .lacts .btn { min-height: 34px; padding: 0 6px; font-size: 12px; border-radius: 9px; }
@@ -671,6 +672,16 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   #pMenu.lobby .lcode .coderow2 .btn.sm { min-height: 28px; padding: 0 8px; font-size: 11.5px; }
   #pMenu.lobby .lfoot { gap: 4px; }
   #pMenu.lobby .lfoot .sharebtn, #pMenu.lobby .lfoot .installbtn { min-height: 36px; font-size: 12px; }
+  #pMenu.lobby .lfoot #onlineNote { display: none; }
+  /* 설치 안내를 펼치면 패널이 화면보다 길어질 수 있어 스크롤을 허용한다(390×660은 스크롤 없이 다 들어감) */
+  #pMenu.lobby:has(#a2hs[open]) { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+}
+/* very short portrait (320×568 등) — always-visible install button: the closed guide summary is redundant (the install
+   button opens it) and the footer buttons slim down so the empty-room card still fits without inner scroll */
+@media (max-width: 899px) and (min-height: 521px) and (max-height: 600px) {
+  #pMenu.lobby .lfoot { gap: 2px; }
+  #pMenu.lobby .lfoot .sharebtn, #pMenu.lobby .lfoot .installbtn { min-height: 32px; }
+  #pMenu.lobby #a2hs:not([open]) > summary { display: none; }
 }
 
 /* ---------- wide screens (PC): full-screen lobby dashboard + 2-column waiting room ---------- */
