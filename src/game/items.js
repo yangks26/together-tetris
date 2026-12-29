@@ -1,7 +1,7 @@
 // 같이 테트리스 — 아이템전: 획득 · 사용 · 조준(targetSel) · 공격 적용
 import { COLS, ROWS, ITEMS, BAG, swirlRows, bombExplode, TIME_BOMB_MS, TIME_BOMB_BOOST_MS, plantTimeBomb, clearBottomRows } from '../config.js';
 import { S, ui, hooks, say } from '../state.js';
-import { can } from './board.js';
+import { can, unstick } from './board.js';
 import { sfx, buzz } from '../audio/sfx.js';
 
 export function gainItem(id) {
@@ -131,7 +131,7 @@ export function applyAttack(id, from, boost) {
   else if (id === 3) G.fx.rev = G.clock + 8000 * m;
   else if (id === 4) { G.fx.fog = G.clock + 6000 * m; G.fx.fogT0 = G.clock; }
   else if (id === 5) { const n = boost ? 5 : 3; for (let i = 0; i < n; i++) G.queue[i] = { t: i % 2 ? 4 : 3, it: 0, ci: 0 }; S.prevDirty = true; }
-  else if (id === 9) { swirlRows(G.board, G.items, G.tbs); G.fx.swirl = G.clock + 900; S.prevDirty = true; }
+  else if (id === 9) { swirlRows(G.board, G.items, G.tbs); unstick(); G.fx.swirl = G.clock + 900; S.prevDirty = true; }
   else if (id === 10) G.fx.lockRot = G.clock + 6000 * m;
   else if (id === 13) {                             // 시한폭탄: 상대 블록 칸에 심는다(기본 10초·콤보 7초)
     const ms = boost ? TIME_BOMB_BOOST_MS : TIME_BOMB_MS;

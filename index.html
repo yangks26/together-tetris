@@ -248,6 +248,11 @@ body:not([data-padhold="1"]) #bHold { display: none; }
 .modepick button.pro.on { color: #1a1200; border-color: #ffe08a; background: linear-gradient(180deg, #ffe9a6, #ffb627); box-shadow: 0 0 16px rgba(255, 200, 87, .6), 0 0 2px #fff6d6; }
 .modedesc { margin: 0; color: var(--muted); font-size: 12px; min-height: 2.8em; }
 .cfnote { margin: 0; font-size: 11px; color: var(--muted); }
+.stat[hidden] { display: none; }
+.keycfg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.keycfg button { min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 12px; font-weight: 700; }
+.keycfg button.on { border-color: var(--accent); color: var(--accent); }
+#pCfg, #pModes { max-height: 100%; overflow-y: auto; }
 .field input[type=range] { height: 28px; padding: 0; accent-color: var(--accent); }
 .gear { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); display: grid; place-items: center; }
 .gear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -391,7 +396,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
 .lacts .btn { min-height: 40px; padding: 0 6px; font-size: 12.5px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; min-width: 0; }
 .lacts .btn .bi { display: none; }
 .lacts #btnCreate { order: 1; } .lacts #btnQuick { order: 2; } .lacts #btnBot { order: 3; }
-.lacts #btnSolo { order: 4; } .lacts #btnSoloItem { order: 5; } .lacts #btnRank { order: 6; }
+.lacts #btnSolo { order: 4; } .lacts #btnSoloItem { order: 5; } .lacts #btnModes { order: 6; } .lacts #btnRank { order: 7; grid-column: 1 / -1; }
 .lacts .botbtn { background: #1b3b66; border-color: #3f7ad6; }
 .lacts .rankbtn { background: #3a2f14; border-color: #b58a2a; }
 .lacts .quick { background: #17425a; border-color: #2f89b5; }
@@ -660,7 +665,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   .lacts .btn { min-height: 42px; padding: 0 16px; font-size: 14px; border-radius: 12px; flex: none; }
   .lacts .btn .bi { display: inline; font-size: 13px; opacity: .85; }
   .lacts #btnCreate { order: 1; } .lacts #btnQuick { order: 2; } .lacts #btnSolo { order: 3; }
-  .lacts #btnSoloItem { order: 4; } .lacts #btnBot { order: 5; } .lacts #btnRank { order: 6; }
+  .lacts #btnSoloItem { order: 4; } .lacts #btnModes { order: 5; } .lacts #btnBot { order: 6; } .lacts #btnRank { order: 7; }
   .ltabs { display: none; }
   .lbody { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 18px; padding: 0 28px 20px; overflow: hidden; }
   .lmain { display: grid; grid-template-rows: minmax(0, 1fr) minmax(190px, 35%); gap: 14px; min-height: 0; }
@@ -771,6 +776,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
       <div class="stat"><span class="lbl">점수</span><b id="stScore">0</b></div>
       <div class="stat"><span class="lbl">줄</span><b id="stLines">0</b></div>
       <div class="stat"><span class="lbl">레벨</span><b id="stLevel">1</b></div>
+      <div class="stat" id="goal" hidden><span class="lbl" id="goalLbl"></span><b id="goalVal"></b></div>
       <div class="holdwrap">
         <div class="lbl holdlbl">보관<small>탭</small></div>
         <div class="holdbox" id="holdBox" role="button" tabindex="0" aria-label="보관 — 누르면 현재 블록을 보관">
@@ -806,6 +812,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
             <button class="btn" id="btnSolo" type="button"><span class="bi">▶</span>혼자 기본전</button>
             <button class="btn" id="btnSoloItem" type="button"><span class="bi">◆</span>혼자 아이템전</button>
             <button class="btn botbtn" id="btnBot" type="button"><span class="bi">◈</span>AI 대전</button>
+            <button class="btn" id="btnModes" type="button"><span class="bi">◎</span>도전 모드</button>
             <button class="btn rankbtn" id="btnRank" type="button"><span class="bi">★</span>전체 랭킹</button>
           </div>
         </div>
@@ -969,6 +976,8 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
         <div class="field"><span>좌우 이동 반응 속도</span>
           <div class="modepick three" id="cfSpeed" role="group" aria-label="반응 속도"><button type="button" data-v="0">느리게</button><button type="button" data-v="1">보통</button><button type="button" data-v="2">빠르게</button></div>
         </div>
+        <label class="field"><span>누른 뒤 반복 시작 <b id="cfDasVal"></b></span><input id="cfDas" type="range" min="50" max="300" step="5"></label>
+        <label class="field"><span>반복 간격 (작을수록 빠름) <b id="cfArrVal"></b></span><input id="cfArr" type="range" min="10" max="150" step="1"></label>
         <div class="field"><span>화면 밀기 민감도</span>
           <div class="modepick three" id="cfSwipe" role="group" aria-label="밀기 민감도"><button type="button" data-v="0">낮게</button><button type="button" data-v="1">보통</button><button type="button" data-v="2">높게</button></div>
         </div>
@@ -983,6 +992,11 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
           <div class="modepick" id="cfPadHold" role="group" aria-label="패드 보관 버튼"><button type="button" data-v="1">켜기</button><button type="button" data-v="0">끄기</button></div>
           <p class="cfnote">기본은 꺼짐 — 왼쪽 패드에는 이동 버튼만 남아 보관을 잘못 누르지 않아요. 보관은 판 왼쪽의 '보관' 칸을 눌러요.</p>
         </div>
+        <details class="guide"><summary>키 바꾸기 (키보드)</summary>
+          <div class="keycfg" id="cfKeys"></div>
+          <p class="cfnote">P·Esc(일시정지)와 1~5(아이템)는 고정이에요.</p>
+          <button class="btn" id="cfKeysReset" type="button">키 기본값으로</button>
+        </details>
         <button class="btn primary" id="btnCfgDone" type="button">닫기</button>
       </section>
 
@@ -1000,10 +1014,22 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
         <button class="btn" id="btnBotCancel" type="button">취소</button>
       </section>
 
+      <section class="panel" id="pModes" hidden>
+        <h2 class="title">도전 모드</h2>
+        <p class="sub">혼자 하는 모드예요. 전체 랭킹에는 올라가지 않아요.</p>
+        <button class="btn" type="button" data-variant="relax">느긋하게 · 시간 가속 없음</button>
+        <button class="btn" type="button" data-variant="sprint">40줄 빨리 지우기</button>
+        <button class="btn" type="button" data-variant="ultra">2분 점수전</button>
+        <p class="note" id="modeBests"></p>
+        <button class="btn primary" id="btnModesClose" type="button">닫기</button>
+      </section>
+
       <section class="panel" id="pPause" hidden>
         <h2 class="title">일시정지</h2>
         <p class="sub" id="pauseSub">잠시 멈춰 있어요.</p>
         <button class="btn primary" id="btnResume" type="button">계속하기</button>
+        <button class="btn" id="btnRestart" type="button">다시 시작</button>
+        <button class="btn" id="btnPauseCfg" type="button">설정</button>
         <button class="btn" id="btnPauseQuit" type="button">그만하기</button>
       </section>
 

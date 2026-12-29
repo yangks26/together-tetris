@@ -43,6 +43,18 @@ function onRoundEnd() {
   const online = !!S.nroom && S.others.some((o) => o.r === round);
   const bot = !online && S.botOn;
   const st = loadStats();
+  if (G.variant !== 'classic') {   // 새 모드는 랭킹·최고점과 섞지 않고 모드별 기록만 남긴다
+    st.games += 1;
+    if (G.maxCombo > st.maxCombo) st.maxCombo = G.maxCombo;
+    saveStats(st);
+    const key = 'tt-best-' + G.variant, prev = Number(lsGet(key)) || 0;
+    let fresh = false;
+    if (G.variant === 'sprint') { if (G.done && (!prev || G.clock < prev)) { lsSet(key, String(Math.round(G.clock))); fresh = true; } }
+    else if (G.score > prev) { lsSet(key, String(G.score)); fresh = true; }
+    if (el.overStats) el.overStats.textContent = fresh ? '이 모드 최고 기록 갱신!' : '';
+    if (typeof ui.updateBest === 'function') ui.updateBest();
+    return;
+  }
   const prevBest = st.best, prevMultiBest = st.multiBest;
   st.games += 1;
   if (G.score > st.best) st.best = G.score;

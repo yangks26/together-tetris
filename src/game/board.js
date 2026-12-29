@@ -1,11 +1,11 @@
 // 같이 테트리스 — 보드/피스 핵심 메커니즘 (스폰 · 이동 · 회전 · 락 · 줄 클리어 · 낙하)
-import { COLS, ROWS, SHAPES, SRS_JLSTZ, SRS_I, COMBO_ATK, pickItem, mulberry32, bombExplode, newTbs } from '../config.js';
+import { COLS, ROWS, SHAPES, SRS_JLSTZ, SRS_I, COMBO_ATK, pickItem, mulberry32, bombExplode, newTbs, SPRINT_LINES, ULTRA_MS } from '../config.js';
 import { S, game, ui, hooks, say } from '../state.js';
 import { sfx, buzz } from '../audio/sfx.js';
 
 export function newGame(seed, mode) {
   return {
-    mode,
+    mode, variant: 'classic', tetrises: 0, tspins: 0,
     board: Array.from({ length: ROWS }, () => new Array(COLS).fill(0)),
     items: Array.from({ length: ROWS }, () => new Array(COLS).fill(0)),
     tbs: newTbs(), tbHit: null,           // tbs[y][x] = 시한폭탄이 터질 절대 시각(ms)
@@ -99,6 +99,13 @@ export function holdPiece() {
   else { const h = G.hold; G.hold = cur; G.cur = makePiece(h); if (collide(G.cur)) { game.die(); return; } }
   G.canHold = false; G.lockT = 0; G.lockResets = 0; G.acc = 0; S.prevDirty = true; G.lastRot = false; sfx('hold');
 }
+// 판이 바뀌어(방해 줄 상승·회오리) 떨어지던 블록이 겹치면 빈 곳까지 위로 올린다
+export function unstick() {
+  const G = S.G;
+  if (!G || !G.cur) return;
+  let guard = ROWS;
+  while (collide(G.cur) && guard-- > 0) G.cur.y--;
+}
 export function addGarbage(k) {
   const G = S.G;
   const hole = Math.floor(Math.random() * COLS);
@@ -107,6 +114,7 @@ export function addGarbage(k) {
     G.board.shift(); G.items.shift(); if (G.tbs) G.tbs.shift();
     const row = new Array(COLS).fill(8); row[hole] = 0;
     G.board.push(row); G.items.push(new Array(COLS).fill(0)); if (G.tbs) G.tbs.push(new Array(COLS).fill(0));
+    unstick();
   }
   return true;
 }
@@ -159,6 +167,8 @@ export function lock(hard) {
   while (kb.length < ROWS) { kb.unshift(new Array(COLS).fill(0)); ki.unshift(new Array(COLS).fill(0)); kt.unshift(new Array(COLS).fill(0)); }
   G.board = kb; G.items = ki; G.tbs = kt;
   if (tbDefused) { G.tbHit = { x: tbDefused[0], y: tbDefused[1], at: G.clock }; sfx('tbdefuse'); buzz(20); if (ui.fx && ui.fx.tbDefuse) ui.fx.tbDefuse(tbDefused[0], tbDefused[1]); }
+  if (n === 4) G.tetrises++;
+  if (tsp && n) G.tspins++;
   let atk = 0;
   const tags = [];
   const perfect = n > 0 && G.board.every((r) => r.every((v) => !v));
@@ -197,6 +207,7 @@ export function lock(hard) {
   else if (hard) { sfx('drop'); buzz(8); }
   else sfx('lock');
   G.canHold = true; G.lockT = 0; G.lockResets = 0; G.acc = 0;
+  if (G.variant === 'sprint' && G.lines >= SPRINT_LINES) { game.finishRun(); return; }
   spawnNext();
 }
 // level goes up every 7 lines, and also by itself every 60 seconds so long matches keep speeding up
@@ -208,7 +219,8 @@ export function update(dt) {
   if (fxOn('fast')) interval = Math.max(35, interval / 3);
   if (fxOn('slow')) interval = interval * 2.2;
   G.clock += dt;
-  bumpLevel(1 + Math.floor(G.clock / 60000));
+  if (G.variant === 'ultra' && G.clock >= ULTRA_MS) { G.clock = ULTRA_MS; game.finishRun(); return; }
+  if (G.variant === 'classic') bumpLevel(1 + Math.floor(G.clock / 60000));   // 시간 가속은 기본 규칙에서만
   G.acc += dt;
   while (G.acc >= interval) { G.acc -= interval; if (!tryMove(0, 1)) { G.acc = 0; break; } }
   if (collide(G.cur, 0, 1)) { G.lockT += dt; if (G.lockT >= 500) lock(); } else G.lockT = 0;

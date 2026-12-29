@@ -227,7 +227,7 @@ class Runner:
                 P.wait_for_timeout(400)
                 hold_on = P.is_visible("#bHold")
                 self.shot(P, "s00_pad_hold_on_360x780.png")
-                P.click("#btnPause"); P.wait_for_timeout(150); P.click("#btnPauseQuit"); P.wait_for_timeout(300)
+                P.click("#btnPause"); P.wait_for_timeout(150); P.click("#btnPauseQuit"); P.click("#btnPauseQuit"); P.wait_for_timeout(300)
                 P.click("#btnCfg")
                 P.wait_for_selector("#pCfg:not([hidden])", timeout=4000)
                 P.click("#cfPadHold button[data-v='0']")
@@ -240,7 +240,7 @@ class Runner:
                 self.check("보관 버튼 설정) 켜기 → tt-padhold=1·패드에 보관 버튼 표시 / 다시 끄기 → 패드에서 사라짐",
                            on_saved["ls"] == "1" and on_saved["cfg"] is True and hold_on and (not hold_off),
                            "saved=%s holdOn=%s holdOff=%s" % (on_saved, hold_on, hold_off))
-                P.click("#btnPause"); P.wait_for_timeout(150); P.click("#btnPauseQuit"); P.wait_for_timeout(300)
+                P.click("#btnPause"); P.wait_for_timeout(150); P.click("#btnPauseQuit"); P.click("#btnPauseQuit"); P.wait_for_timeout(300)
                 P.close(); ctxP.close()
 
                 # ===== 2) 모바일 390×844 터치 컨텍스트: 제스처·멀티터치 =====
@@ -514,7 +514,7 @@ class Runner:
                 D.click("#btnPause")
                 D.wait_for_timeout(150)
                 self.check("데스크톱 일시정지 버튼 동작", self.st(D, "S.paused") is True)
-                D.click("#btnPauseQuit")
+                D.click("#btnPauseQuit"); D.click("#btnPauseQuit")
                 D.wait_for_timeout(300)
                 self.check("일시정지 '그만하기' → 메뉴 복귀", D.is_visible("#pMenu:not([hidden])") and self.st(D, "S.state") == "menu")
 

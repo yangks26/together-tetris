@@ -1,5 +1,5 @@
 // 같이 테트리스 — 라운드 흐름 · presence · 공격 · 전적 · 방 입장/퇴장 · 일시정지
-import { COLS, ROWS, lsGet, lsSet, cleanName, cleanTitle, cleanTl, rid, num } from '../config.js';
+import { COLS, ROWS, lsGet, lsSet, cleanName, cleanTitle, cleanTl, rid, num, VARIANTS, fmtTime } from '../config.js';
 import { S, el, ui, game, net, hooks, say, applyMap } from '../state.js';
 import { sfx, buzz } from '../audio/sfx.js';
 import { newGame, fillQueue, boardStr, spawnNext } from './board.js';
@@ -13,7 +13,7 @@ export function beginRound(id, seed, mine, mode) {
   mode = mode === 'item' ? 'item' : 'classic';
   S.round = id; S.handled.add(id); S.seen = {}; S.seenIt = {}; S.feedG = {}; S.feedI = {}; S.maxP = 1; S.armed = -1;
   clearTimeout(S.practT); S.myReady = false; if (S.nroom) S.nroom.presence({ rd: 0 }).catch(() => {});
-  S.G = newGame(seed, mode); fillQueue(); S.prevDirty = true;
+  S.G = newGame(seed, mode); S.G.variant = (S.nroom || S.botOn) ? 'classic' : S.variant; fillQueue(); S.prevDirty = true;
   el.cntMode.textContent = mode === 'item' ? '아이템전' : '기본전';
   S.state = 'countdown'; S.cdEnd = performance.now() + 3000; S.lastCnt = -1; S.paused = false;
   if (S.botOn && hooks.botBegin) hooks.botBegin(id, mode);
@@ -29,11 +29,14 @@ export function beginRound(id, seed, mine, mode) {
 export function startPlay() {
   S.state = 'play'; ui.showPanel(null); spawnNext(); S.lastPush = 0; holdWake();
   if (S.botOn && hooks.botStart) hooks.botStart();
+  if (document.hidden) setPaused(true);   // 카운트다운 중에 다른 화면으로 갔으면 멈춘 채 시작
 }
 export function newRoundFromMe(mode) {
   beginRound(rid(), Math.floor(Math.random() * 4294967295), true, mode || S.selMode);
 }
-export function startSolo(mode) {
+export function startSolo(mode, variant) {
+  S.variant = VARIANTS[variant] ? variant : 'classic';
+  if (mode) S.selMode = mode;
   S.botOn = false; S.bot = null; S.others = []; S.myPeer = null; S.maxP = 1; S.targetSel = null;
   applyMap(S.cfg.map);   // 혼자하기는 설정에서 고른 맵 테마를 쓴다
   newRoundFromMe(mode);
@@ -41,11 +44,35 @@ export function startSolo(mode) {
 export function endRound() {
   releaseWake();
   pushNow();
-  const best = Number(lsGet('tt-best')) || 0;
-  if (S.G.score > best) lsSet('tt-best', String(S.G.score));
-  if (hooks.onRoundEnd) { try { hooks.onRoundEnd(); } catch (e) {} }
+  recordRound();
   ui.showPanel('over');
   ui.renderOver();
+}
+// 경기 기록 저장은 판마다 한 번: 정상 종료·중간 나가기·다시 시작·창 닫기가 모두 이 길을 쓴다
+export function recordRound() {
+  const G = S.G;
+  if (!G || G.recorded || S.state === 'practice') return;
+  G.recorded = true;
+  if (hooks.onRoundEnd) { try { hooks.onRoundEnd(); } catch (e) {} }
+  if (G.variant === 'classic') {
+    const best = Number(lsGet('tt-best')) || 0;
+    if (G.score > best) lsSet('tt-best', String(G.score));
+  }
+}
+const quittable = () => S.state === 'play' && S.G && !S.G.over && (S.G.score > 0 || S.G.lines > 0);
+window.addEventListener('pagehide', () => { if (quittable()) recordRound(); });
+// 40줄 완주 / 2분 종료
+export function finishRun() {
+  const G = S.G;
+  if (!G || S.state !== 'play') return;
+  G.over = true; G.done = true; S.state = 'over'; sfx('win'); buzz([60, 40, 140]); endRound();
+}
+export function restartRun() {
+  if (S.state === 'practice') { setPaused(false); newPractice(); return; }
+  if (S.state !== 'play' || S.nroom) return;
+  if (quittable()) recordRound();
+  S.paused = false; updatePauseBtn();
+  newRoundFromMe(S.G.mode);
 }
 export function die() {
   if (!S.G || S.state === 'over') return;
@@ -110,7 +137,7 @@ export function setPaused(v) {
   if (hooks.clearInput) hooks.clearInput();
   if (S.paused) {
     ui.showPanel('pause');
-    el.pauseSub.textContent = S.botOn ? 'AI 봇과의 대전을 잠시 멈췄어요.' : (S.nroom ? '연습을 잠시 멈췄어요.' : '잠시 멈춰 있어요.');
+    el.pauseSub.textContent = S.botOn ? 'AI 봇과의 대전을 잠시 멈췄어요.' : (S.nroom ? '연습을 잠시 멈췄어요.' : (S.G && S.G.variant !== 'classic' ? VARIANTS[S.G.variant] + ' · ' + fmtTime(S.G.clock) : '잠시 멈춰 있어요.'));
     releaseWake();
   } else {
     ui.showPanel(null);
@@ -354,6 +381,7 @@ export function onRoomErr(e) {
 }
 export async function leaveToMenu() {
   const r = S.nroom;
+  if (quittable()) recordRound();
   if (r) {
     if (S.state === 'play' || S.state === 'countdown') { S.state = 'over'; pushNow(); }
     clearTimeout(S.practT);
@@ -377,7 +405,7 @@ game.endRound = endRound; game.die = die; game.goRoom = goRoom; game.setReady = 
 game.newPractice = newPractice; game.startPractice = startPractice; game.endPractice = endPractice; game.winRound = winRound;
 game.isPausable = isPausable; game.setPaused = setPaused; game.togglePause = togglePause; game.updatePauseBtn = updatePauseBtn; game.pauseQuit = pauseQuit;
 game.pushNow = pushNow; game.sendAttack = sendAttack; game.onPeers = onPeers; game.tallyRound = tallyRound; game.recOf = recOf;
-game.startWatch = startWatch; game.endWatch = endWatch; game.watchTarget = watchTarget; game.handleStart = handleStart;
+game.finishRun = finishRun; game.restartRun = restartRun; game.startWatch = startWatch; game.endWatch = endWatch; game.watchTarget = watchTarget; game.handleStart = handleStart;
 game.handleGarbage = handleGarbage; game.handleItems = handleItems; game.checkWin = checkWin; game.botPoll = botPoll;
 game.enterRoom = enterRoom; game.leaveToMenu = leaveToMenu; game.ENTER_MSG = ENTER_MSG;
 ui.recOf = recOf; ui.watchTarget = watchTarget; ui.ENTER_MSG = ENTER_MSG;

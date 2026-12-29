@@ -8,7 +8,7 @@ export const WELL = tok('--well'), GRID = tok('--grid'), ACCENT = tok('--accent'
 export const dpr = Math.min(window.devicePixelRatio || 1, 3);
 
 // 빌드 버전 — version.json 의 v 와 같아야 새 버전 알림이 동작한다 (tests/build_manifest.py 가 맞춘다)
-export const BUILD = '20261227-1148';
+export const BUILD = '20261229-1114';
 
 // ---------- storage helpers ----------
 export const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -164,6 +164,13 @@ export const clampN = (v, a, b, d) => { if (v === null || v === undefined || v =
 export const PS = [0.86, 1, 1.18];
 export const REPS = [{ mv: { delay: 230, rate: 85 }, dn: { delay: 160, rate: 60 } }, { mv: { delay: 160, rate: 55 }, dn: { delay: 120, rate: 40 } }, { mv: { delay: 110, rate: 34 }, dn: { delay: 80, rate: 26 } }];
 export const SWIPE = [1.3, 0.95, 0.7];
+export const SPRINT_LINES = 40;
+export const ULTRA_MS = 120000;
+export const VARIANTS = { classic: '기본', relax: '느긋하게', sprint: '40줄 빨리 지우기', ultra: '2분 점수전' };
+export const fmtTime = (ms, tenth) => {
+  const t = Math.max(0, ms) / 1000, m = Math.floor(t / 60), s = t - m * 60;
+  return m + ':' + (tenth ? s.toFixed(1).padStart(4, '0') : String(Math.floor(s)).padStart(2, '0'));
+};
 
 export const rid = () => Math.random().toString(36).slice(2, 10);
 export const rndCode = (n) => { let s = ''; for (let i = 0; i < (n || 4); i++) s += ALPHA[Math.floor(Math.random() * ALPHA.length)]; return s; };

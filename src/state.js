@@ -27,7 +27,7 @@ export const el = {
   cnt: $('cnt'), overTitle: $('overTitle'), overSub: $('overSub'), overStats: $('overStats'), rank: $('rank'), btnAgain: $('btnAgain'), btnMenu: $('btnMenu'),
   toast: $('toast'), stScore: $('stScore'), stLines: $('stLines'), stLevel: $('stLevel'),
   rzoom: $('rzoom'), tray: $('tray'), fxbar: $('fxbar'), cntMode: $('cntMode'), slots: [0, 1, 2, 3, 4].map((i) => $('slot' + i)), btnAll: $('btnAll'),
-  pauseSub: $('pauseSub'), btnResume: $('btnResume'), btnPauseQuit: $('btnPauseQuit'),
+  pauseSub: $('pauseSub'), btnResume: $('btnResume'), btnRestart: $('btnRestart'), btnPauseCfg: $('btnPauseCfg'), goal: $('goal'), goalLbl: $('goalLbl'), goalVal: $('goalVal'), pModes: $('pModes'), btnModes: $('btnModes'), modeBests: $('modeBests'), btnPauseQuit: $('btnPauseQuit'),
   mpBotMode: $('mpBotMode'), mpBotDiff: $('mpBotDiff'), descBot: $('descBot'), btnBotStart: $('btnBotStart'), btnBotCancel: $('btnBotCancel'),
   rkTabs: $('rkTabs'), rkNote: $('rkNote'), rkList: $('rkList'), rkMine: $('rkMine'), btnRankClose: $('btnRankClose'),
   cfBgm: $('cfBgm'), cfPadHold: $('cfPadHold'), cfMap: $('cfMap')
@@ -56,13 +56,14 @@ export const S = {
     size: clampN(lsGet('tt-size'), 0, 2, 1) | 0, speed: clampN(lsGet('tt-speed'), 0, 2, 1) | 0,
     swipe: clampN(lsGet('tt-swipe'), 0, 2, 1) | 0, flip: lsGet('tt-flip') === '1',
     padHold: lsGet('tt-padhold') === '1',
+    das: clampN(lsGet('tt-das'), 50, 300, 0), arr: clampN(lsGet('tt-arr'), 10, 150, 0),   // 0 = 위 3단계 설정을 따른다
     map: clampN(lsGet('tt-cfgmap'), 0, 4, 0) | 0   // 혼자하기·AI 대전에 쓰는 내 맵 테마 (tt-cfgmap)
   },
   railBig: lsGet('tt-zoom') === '1',
   cell: 20, ctx: null, hctx: null, hctx2: null, nctx: null, prevDirty: true,
   hud: { s: -1, l: -1, v: -1, p: -1, c: -1 },
   toastT: 0, exitArmed: 0, joinPw: '', cfgBack: 'menu', lobbyTab: 'rooms', roomsKey: '', usersKey: '',
-  paused: false,
+  paused: false, variant: 'classic',
   botOn: false, botDiff: (() => { const v = lsGet('tt-botdiff'); return v === 'pro' ? 'pro' : v === 'hard' ? 'hard' : 'normal'; })(), botMode: lsGet('tt-botmode') === 'item' ? 'item' : 'classic', bot: null,
   updReady: false,
   // lobby

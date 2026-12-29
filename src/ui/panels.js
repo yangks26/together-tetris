@@ -1,5 +1,6 @@
 // 같이 테트리스 — 패널/메뉴/방/설정/게임오버 UI 와이어링 · 아이템 트레이 · PWA
-import { BUILD, COLS, ITEMS, MODE_DESC, SHAPES, MAPS, cleanName, cleanTitle, cleanCode, lsGet, lsSet, rndCode, clampN } from '../config.js';
+import { BUILD, COLS, ITEMS, MODE_DESC, SHAPES, MAPS, cleanName, cleanTitle, cleanCode, lsGet, lsSet, rndCode, clampN, VARIANTS, REPS, fmtTime } from '../config.js';
+import { initKeyConfig } from './keys.js';
 import { S, el, $, ui, game, net, hooks, say, setErr, readName, applyMap } from '../state.js';
 import { sfx, buzz } from '../audio/sfx.js';
 import { iconEl } from './canvas.js';
@@ -66,11 +67,26 @@ async function checkUpdate() {
 }
 el.btnUpd.addEventListener('click', () => { try { location.reload(); } catch (e) {} });
 
+// 판을 버리는 버튼은 두 번 눌러야 실행
+let armedBtn = null, armedT = 0;
+function disarm() {
+  if (!armedBtn) return;
+  clearTimeout(armedT); armedBtn.textContent = armedBtn.dataset.label; armedBtn = null;
+}
+function confirmTap(btn, run) {
+  btn.dataset.label = btn.textContent;
+  btn.addEventListener('click', () => {
+    if (armedBtn === btn) { disarm(); run(); return; }
+    disarm(); armedBtn = btn; btn.textContent = '한 번 더 누르면 ' + btn.dataset.label;
+    armedT = setTimeout(disarm, 2500);
+  });
+}
+
 export function showPanel(which) {
   // full-screen layers: lobby (menu + its dialogs) and waiting room (room + room settings). Others stay as centered modals.
   const back = S.cfgBack;
   const roomish = which === 'room' || which === 'set' || (which === 'cfg' && back === 'room');
-  const menush = which === 'menu' || which === 'create' || which === 'pw' || which === 'bot' || which === 'rank' || (which === 'cfg' && back === 'menu');
+  const menush = which === 'menu' || which === 'create' || which === 'pw' || which === 'bot' || which === 'modes' || which === 'rank' || (which === 'cfg' && back === 'menu');
   const full = roomish || menush;
   el.ov.hidden = which === null;
   el.pMenu.hidden = which !== 'menu';
@@ -80,6 +96,8 @@ export function showPanel(which) {
   el.pSet.hidden = which !== 'set';
   el.pCfg.hidden = which !== 'cfg';
   el.pBot.hidden = which !== 'bot';
+  el.pModes.hidden = which !== 'modes';
+  disarm();
   el.pPause.hidden = which !== 'pause';
   el.pRank.hidden = which !== 'rank';
   el.btnCfg.hidden = !(S.state === 'menu' || S.state === 'room' || S.state === 'over');
@@ -178,9 +196,11 @@ export function renderOver() {
   const versus = S.maxP >= 2 || rs.length > 0;
   const list = [{ name: S.name + ' (나)', peer: S.myPeer, s: G.score, l: G.lines, st: 'over', w: G.win }, ...rs]
     .sort((a, b) => (Number(b.w) - Number(a.w)) || (Number(b.st === 'play') - Number(a.st === 'play')) || (b.s - a.s));
-  el.overTitle.textContent = versus ? (G.win ? '우승!' : '탈락') : '게임 오버';
-  const best = Math.max(Number(lsGet('tt-best')) || 0, G.score);
+  el.overTitle.textContent = versus ? (G.win ? '우승!' : '탈락') : (G.done ? (G.variant === 'sprint' ? '40줄 완주!' : '시간 종료!') : '게임 오버');
+  const best = Math.max(Number(lsGet('tt-best')) || 0, G.variant === 'classic' ? G.score : 0);
   el.overSub.textContent = '점수 ' + G.score.toLocaleString('ko-KR') + ' · ' + G.lines + '줄 · 최고 ' + best.toLocaleString('ko-KR') + (G.maxCombo ? ' · 최대 콤보 ' + G.maxCombo : '');
+  if (G.variant !== 'classic') el.overSub.textContent = VARIANTS[G.variant] + ' · 점수 ' + G.score.toLocaleString('ko-KR') + ' · ' + G.lines + '줄' + (G.maxCombo ? ' · 최대 콤보 ' + G.maxCombo : '');
+  el.overSub.textContent += ' · 플레이 ' + fmtTime(G.clock, G.variant === 'sprint') + ' · 테트리스 ' + G.tetrises + '번' + (G.tspins ? ' · T-스핀 ' + G.tspins + '번' : '');
   el.rank.hidden = !versus;
   if (versus) {
     el.rank.replaceChildren(...list.map((e, i) => liRow(e.name + game.recOf(e.peer), e.s.toLocaleString('ko-KR'), e.w ? '우승' : e.st === 'play' ? '경기 중' : '탈락', e.w ? 'win' : e.st === 'play' ? 'play' : '', String(i + 1))));
@@ -316,6 +336,9 @@ function syncCfg() {
   mark('cfBgm', S.cfg.bgm ? 1 : 0);
   if (el.cfPadHold) mark('cfPadHold', S.cfg.padHold ? 1 : 0);
   if (el.cfMap) Array.from(el.cfMap.children).forEach((b) => b.classList.toggle('on', Number(b.dataset.map) === S.cfg.map));
+  const rep = REPS[S.cfg.speed].mv;
+  $('cfDas').value = String(S.cfg.das || rep.delay); $('cfArr').value = String(S.cfg.arr || rep.rate);
+  $('cfDasVal').textContent = $('cfDas').value + 'ms'; $('cfArrVal').textContent = $('cfArr').value + 'ms';
   $('cfVol').value = String(S.cfg.vol); $('cfVol').disabled = !S.cfg.snd;
   let canVib = false; try { canVib = !!navigator.vibrate; } catch (e) {}
   $('cfVibNote').textContent = canVib ? '' : '이 기기(아이폰 등)는 진동을 지원하지 않아요.';
@@ -460,7 +483,11 @@ export function initPanels() {
   pick('cfBgm', (v) => { S.cfg.bgm = v === 1; lsSet('tt-bgm', v ? '1' : '0'); if (S.cfg.bgm) sfx('pop'); });
   pick('cfVib', (v) => { S.cfg.vib = v === 1; lsSet('tt-vib', v ? '1' : '0'); if (S.cfg.vib) buzz(40); });
   pick('cfSize', (v) => { S.cfg.size = v; lsSet('tt-size', String(v)); applyCfg(); });
-  pick('cfSpeed', (v) => { S.cfg.speed = v; lsSet('tt-speed', String(v)); });
+  pick('cfSpeed', (v) => { S.cfg.speed = v; lsSet('tt-speed', String(v)); S.cfg.das = S.cfg.arr = 0; lsSet('tt-das', ''); lsSet('tt-arr', ''); });
+  [['cfDas', 'das', 50, 300], ['cfArr', 'arr', 10, 150]].forEach(([id, k, lo, hi]) => $(id).addEventListener('input', () => {
+    S.cfg[k] = clampN($(id).value, lo, hi, 0); lsSet('tt-' + k, String(S.cfg[k])); syncCfg();
+  }));
+  initKeyConfig();
   pick('cfSwipe', (v) => { S.cfg.swipe = v; lsSet('tt-swipe', String(v)); });
   pick('cfFlip', (v) => { S.cfg.flip = v === 1; lsSet('tt-flip', v ? '1' : '0'); applyCfg(); });
   if (el.cfMap) Array.from(el.cfMap.children).forEach((b) => b.addEventListener('click', () => {
@@ -477,6 +504,7 @@ export function initPanels() {
     S.cfgBack = S.state === 'menu' ? 'menu' : S.state === 'room' ? 'room' : 'over';
     syncCfg(); showPanel('cfg');
   });
+  el.btnPauseCfg.addEventListener('click', () => { S.cfgBack = 'pause'; syncCfg(); showPanel('cfg'); });
   $('btnCfgDone').addEventListener('click', () => { showPanel(S.cfgBack); if (S.cfgBack === 'room') refreshRoom(); if (S.cfgBack === 'over') renderOver(); });
   applyCfg();
   if (!S.nroom) applyMap(S.cfg.map);   // 내가 고른 맵 테마로 시작
@@ -491,7 +519,7 @@ export function initPanels() {
     if (el.btnAgain.disabled) return;
     if (S.botOn) startBotGame(S.botMode, S.botDiff);
     else if (S.nroom && S.others.length > 0) game.goRoom();
-    else game.startSolo(S.selMode);
+    else game.startSolo(S.G ? S.G.mode : S.selMode, S.variant);
   });
   el.btnMenu.addEventListener('click', () => { game.leaveToMenu(); });
   el.btnCopy.addEventListener('click', () => {
@@ -504,7 +532,17 @@ export function initPanels() {
   // ---- 일시정지 ----
   el.btnPause.addEventListener('click', () => game.togglePause());
   el.btnResume.addEventListener('click', () => game.setPaused(false));
-  el.btnPauseQuit.addEventListener('click', () => game.pauseQuit());
+  confirmTap(el.btnPauseQuit, () => game.pauseQuit());
+  confirmTap(el.btnRestart, () => game.restartRun());
+  // ---- 혼자 모드 선택 ----
+  el.btnModes.addEventListener('click', () => {
+    readName(); setErr('');
+    const sp = Number(lsGet('tt-best-sprint')) || 0, ul = Number(lsGet('tt-best-ultra')) || 0, rx = Number(lsGet('tt-best-relax')) || 0;
+    el.modeBests.textContent = '내 기록 · 40줄 ' + (sp ? fmtTime(sp, true) : '없음') + ' · 2분 ' + (ul ? ul.toLocaleString('ko-KR') + '점' : '없음') + ' · 느긋하게 ' + (rx ? rx.toLocaleString('ko-KR') + '점' : '없음');
+    showPanel('modes');
+  });
+  Array.from(el.pModes.querySelectorAll('[data-variant]')).forEach((b) => b.addEventListener('click', () => game.startSolo('classic', b.dataset.variant)));
+  $('btnModesClose').addEventListener('click', () => showPanel('menu'));
   // ---- 전체 화면 / 앱 설치 ----
   setupPwa();
   el.btnExit.addEventListener('click', () => {

@@ -1,8 +1,12 @@
 // 같이 테트리스 — 입력: PC 키보드 자체 DAS/ARR 반복 · 모바일 패드(멀티터치 pointerId 독립) · 보드 제스처
 import { REPS, SWIPE } from '../config.js';
-import { S, el, game, hooks } from '../state.js';
+import { S, el, ui, game, hooks } from '../state.js';
 import { can, move, softStep, rotate, hardDrop, holdPiece } from '../game/board.js';
 import { useItem, fireAll } from '../game/items.js';
+import { actionOf } from './keys.js';
+
+// 좌우 반복 속도: 3단계 기본값, 세부 조절을 했으면 그 값
+const mvRep = () => ({ delay: S.cfg.das || REPS[S.cfg.speed].mv.delay, rate: S.cfg.arr || REPS[S.cfg.speed].mv.rate });
 
 // ---------- pad buttons: 버튼마다 한 pointerId 만 소유한다(양손 멀티터치에서 서로 간섭하지 않게) ----------
 export function bindBtn(btn, act, rep) {
@@ -69,7 +73,7 @@ function downOnReset() { downOn = false; }
 export function inputTick(dt) {
   if (!can()) return;
   if (held.left || held.right) {
-    const rep = REPS[S.cfg.speed].mv;
+    const rep = mvRep();
     const dir = dirNow();
     if (!dasOn) {
       dasT += dt;
@@ -98,32 +102,32 @@ window.addEventListener('keydown', (e) => {
   if (tag && /INPUT|TEXTAREA/.test(tag)) return;
   // 일시정지: 혼자 모드/연습에서만 Esc · P
   if (e.code === 'Escape' || e.code === 'KeyP') {
-    if (!e.repeat && game.isPausable && game.isPausable()) { game.togglePause(); e.preventDefault(); }
+    if (!e.repeat && game.isPausable && game.isPausable()) {
+      if (S.paused && !el.pCfg.hidden) ui.showPanel('pause');   // 설정에서 Esc → 일시정지 화면으로
+      else game.togglePause();
+      e.preventDefault();
+    }
     return;
   }
-  if (!can()) return;
-  switch (e.code) {
-    case 'ArrowLeft': if (!e.repeat) pressDir('left'); break;
-    case 'ArrowRight': if (!e.repeat) pressDir('right'); break;
-    case 'ArrowDown': if (!e.repeat) { held.down = true; downT = 0; downAcc = 0; downOn = false; softStep(); } break;
-    case 'ArrowUp': case 'KeyX': if (!e.repeat) rotate(1); break;   // 회전은 키 반복 무시
-    case 'KeyZ': if (!e.repeat) rotate(-1); break;
-    case 'Space': if (!e.repeat) hardDrop(); break;
-    case 'KeyC': case 'ShiftLeft': case 'ShiftRight': if (!e.repeat) holdPiece(); break;   // 보관도 키 반복 무시
-    case 'Digit1': if (!e.repeat) useItem(0); break;
-    case 'Digit2': if (!e.repeat) useItem(1); break;
-    case 'Digit3': if (!e.repeat) useItem(2); break;
-    case 'Digit4': if (!e.repeat) useItem(3); break;
-    case 'Digit5': if (!e.repeat) useItem(4); break;
-    case 'KeyF': if (!e.repeat) fireAll(); break;
-    default: return;
+  if (!can() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const act = actionOf(e.code);
+  if (!act) return;
+  if (!e.repeat) switch (act) {   // 키 반복은 무시하고 자체 DAS/ARR 를 쓴다
+    case 'left': case 'right': pressDir(act); break;
+    case 'down': held.down = true; downT = 0; downAcc = 0; downOn = false; softStep(); break;
+    case 'cw': rotate(1); break;
+    case 'ccw': rotate(-1); break;
+    case 'drop': hardDrop(); break;
+    case 'hold': holdPiece(); break;
+    case 'fire': fireAll(); break;
+    default: useItem(Number(act.slice(4)));
   }
   e.preventDefault();
 });
 window.addEventListener('keyup', (e) => {
-  if (e.code === 'ArrowLeft') releaseDir('left');
-  else if (e.code === 'ArrowRight') releaseDir('right');
-  else if (e.code === 'ArrowDown') { held.down = false; downOn = false; }
+  const act = actionOf(e.code);
+  if (act === 'left' || act === 'right') releaseDir(act);
+  else if (act === 'down') { held.down = false; downOn = false; }
 });
 window.addEventListener('blur', clearInput);
 
@@ -174,8 +178,8 @@ el.cv.addEventListener('pointerup', endGesture);
 el.cv.addEventListener('pointercancel', endGesture);
 
 export function initInput() {
-  bindBtn(document.getElementById('bLeft'), () => move(-1), () => REPS[S.cfg.speed].mv);
-  bindBtn(document.getElementById('bRight'), () => move(1), () => REPS[S.cfg.speed].mv);
+  bindBtn(document.getElementById('bLeft'), () => move(-1), mvRep);
+  bindBtn(document.getElementById('bRight'), () => move(1), mvRep);
   bindBtn(document.getElementById('bDown'), () => softStep(), () => REPS[S.cfg.speed].dn);
   bindBtn(document.getElementById('bHold'), () => { if (can()) holdPiece(); });
   bindBtn(document.getElementById('bRot'), () => rotate(1));
