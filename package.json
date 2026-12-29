@@ -1,0 +1,9 @@
+{
+  "name": "together-tetris",
+  "version": "2.0.0",
+  "private": true,
+  "description": "같이 테트리스 — Vercel 정적 사이트 + 서버 대기실 API (Vercel Blob 영구 저장) + PeerJS P2P 방 연결",
+  "dependencies": {
+    "@vercel/blob": "3.0.0"
+  }
+}

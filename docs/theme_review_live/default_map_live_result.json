@@ -1,0 +1,31 @@
+{
+ "base": "https://together-tetris.vercel.app",
+ "results": {
+  "pc1280": {
+   "state": {
+    "anim": 0,
+    "bgAnims": [],
+    "map": 0,
+    "ds": "0",
+    "cell": 34,
+    "cw": 340,
+    "ch": 680
+   },
+   "full": "/workspace/products/together-tetris/docs/theme_review_live/default_map_live_pc1280_full.png",
+   "board": "/workspace/products/together-tetris/docs/theme_review_live/default_map_live_pc1280_board.png"
+  },
+  "m390x844": {
+   "state": {
+    "anim": 0,
+    "bgAnims": [],
+    "map": 0,
+    "ds": "0",
+    "cell": 24,
+    "cw": 240,
+    "ch": 480
+   },
+   "full": "/workspace/products/together-tetris/docs/theme_review_live/default_map_live_m390x844_full.png",
+   "board": "/workspace/products/together-tetris/docs/theme_review_live/default_map_live_m390x844_board.png"
+  }
+ }
+}

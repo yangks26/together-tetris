@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+docs/e2e_local/
+docs/e2e_live/
+docs/e2e_*/
+docs/_probe/
+.vercel/
+.env*
+node_modules/
+.DS_Store

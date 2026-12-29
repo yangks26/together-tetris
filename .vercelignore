@@ -1,0 +1,11 @@
+# 같이 테트리스 — Vercel 배포 제외
+tests/
+tools/
+README.md
+*.log
+*.tmp
+.DS_Store
+node_modules/
+.git/
+.vercelignore
+docs/
