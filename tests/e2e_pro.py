@@ -151,6 +151,8 @@ class Runner:
                 page.wait_for_timeout(120)
                 if page.is_visible("#pPause:not([hidden])"):
                     page.click("#btnPauseQuit")
+                    page.wait_for_timeout(80)
+                    page.click("#btnPauseQuit")
             else:
                 page.evaluate("() => window.__tt.game.leaveToMenu()")
             page.wait_for_timeout(300)

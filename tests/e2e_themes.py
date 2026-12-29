@@ -245,6 +245,8 @@ class Runner:
         page.click("#btnPause")
         page.wait_for_selector("#pPause:not([hidden])", timeout=4000)
         page.click("#btnPauseQuit")
+        page.wait_for_timeout(80)
+        page.click("#btnPauseQuit")
         page.wait_for_function("() => window.__tt.S.state === 'menu'", timeout=6000)
         page.wait_for_timeout(200)
 

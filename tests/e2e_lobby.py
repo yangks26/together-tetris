@@ -172,8 +172,8 @@ class Runner:
 
                 # ---------- 1c~1e) 새 로비 UI: PC 풀화면 2열 그리드 / 모바일 탭 / 빠른 입장(방 없음 안내) ----------
                 pc_l = C.evaluate("() => ({ screen: document.body.dataset.screen, full: document.getElementById('ov').classList.contains('full'), cols: getComputedStyle(document.getElementById('rooms')).gridTemplateColumns.split(' ').length, tabs: getComputedStyle(document.querySelector('.ltabs')).display, chat: !!document.getElementById('lchatLog').offsetParent, users: !!document.getElementById('users').offsetParent, quick: !!document.getElementById('btnQuick').offsetParent, code: !!document.getElementById('code').offsetParent, acts: document.querySelectorAll('.lacts .btn').length, rect: (() => { const r = document.getElementById('pMenu').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), innerWidth, innerHeight]; })() })")
-                self.check("1c. PC 로비: 풀화면(화면 전체)·방 카드 2열 그리드·탭 숨김·대기실 채팅/접속자 항상 표시·액션 버튼 6개(빠른 입장 포함)",
-                           pc_l["screen"] == "menu" and pc_l["full"] and pc_l["cols"] == 2 and pc_l["tabs"] == "none" and pc_l["chat"] and pc_l["users"] and pc_l["quick"] and pc_l["code"] and pc_l["acts"] == 6 and pc_l["rect"][0] >= pc_l["rect"][2] - 1,
+                self.check("1c. PC 로비: 풀화면(화면 전체)·방 카드 2열 그리드·탭 숨김·대기실 채팅/접속자 항상 표시·액션 버튼 7개(빠른 입장·도전 모드 포함)",
+                           pc_l["screen"] == "menu" and pc_l["full"] and pc_l["cols"] == 2 and pc_l["tabs"] == "none" and pc_l["chat"] and pc_l["users"] and pc_l["quick"] and pc_l["code"] and pc_l["acts"] == 7 and pc_l["rect"][0] >= pc_l["rect"][2] - 1,
                            pc_l)
                 mob_l = B.evaluate("() => ({ screen: document.body.dataset.screen, tabs: getComputedStyle(document.querySelector('.ltabs')).display, ltab: document.getElementById('pMenu').dataset.ltab, full: document.getElementById('ov').classList.contains('full') })")
                 B.click(".ltab[data-ltab='users']"); B.wait_for_timeout(120)
