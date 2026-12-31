@@ -1,11 +1,11 @@
 // 같이 테트리스 — 보드/피스 핵심 메커니즘 (스폰 · 이동 · 회전 · 락 · 줄 클리어 · 낙하)
-import { COLS, ROWS, SHAPES, SRS_JLSTZ, SRS_I, COMBO_ATK, pickItem, mulberry32, bombExplode, newTbs, SPRINT_LINES, ULTRA_MS } from '../config.js';
+import { COLS, ROWS, SHAPES, SRS_JLSTZ, SRS_I, COMBO_ATK, pickItem, mulberry32, bombExplode, newTbs, SPRINT_LINES, ULTRA_MS, ITEM_CHANCE, ITEM_GAP } from '../config.js';
 import { S, game, ui, hooks, say } from '../state.js';
 import { sfx, buzz } from '../audio/sfx.js';
 
 export function newGame(seed, mode) {
   return {
-    mode, variant: 'classic', tetrises: 0, tspins: 0,
+    mode, variant: 'classic', tetrises: 0, tspins: 0, itemWait: ITEM_GAP,
     board: Array.from({ length: ROWS }, () => new Array(COLS).fill(0)),
     items: Array.from({ length: ROWS }, () => new Array(COLS).fill(0)),
     tbs: newTbs(), tbHit: null,           // tbs[y][x] = 시한폭탄이 터질 절대 시각(ms)
@@ -22,7 +22,10 @@ export function fillQueue() {
     for (let i = 6; i > 0; i--) { const j = Math.floor(G.rng() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
     for (const t of bag) {
       const e = { t, it: 0, ci: 0 };
-      if (G.mode === 'item' && G.rng() < 0.3) { e.it = pickItem(G.rng()); e.ci = Math.floor(G.rng() * 4); }
+      if (G.mode === 'item') {
+        if (G.itemWait > 0) G.itemWait--;
+        else if (G.rng() < ITEM_CHANCE) { e.it = pickItem(G.rng()); e.ci = Math.floor(G.rng() * 4); G.itemWait = ITEM_GAP; }
+      }
       G.queue.push(e);
     }
   }

@@ -179,6 +179,14 @@ body:not([data-padhold="1"]) #bHold { display: none; }
 .pbtn.drop { height: calc(36px * var(--ps, 1)); grid-auto-flow: column; gap: 6px; margin-top: 0; border-style: dashed; border-color: var(--muted); background: transparent; opacity: .9; }
 .pbtn.dn svg, .pbtn.drop svg { width: 18px; height: 18px; }
 .pbtn.dn small, .pbtn.drop small { font-size: 12px; color: var(--fg); }
+/* 회전·낙하는 같은 크기로 나란히(회전이 바깥쪽 = 엄지 자리), 아래 버튼은 ← → 와 띄우고 폭을 줄여 오터치를 줄인다 */
+.zl { row-gap: 20px !important; }
+.pbtn.dn { justify-self: center; width: 70%; }
+.zr { grid-template-columns: 1fr 1fr; column-gap: 14px; align-self: stretch; }
+#app .pad .zr .pbtn.rot, #app .pad .zr .pbtn.drop { height: auto; min-height: calc(84px * var(--ps, 1)); grid-auto-flow: row; gap: 4px; opacity: 1; }
+#app .zr .pbtn svg { width: 28px; height: 28px; }
+#app .zr .pbtn.drop { order: -1; }
+body[data-flip="1"] #app .zr .pbtn.drop { order: 1; }
 #cvHold { cursor: pointer; }
 
 /* ---------- auto-fit (canvas.js layout() adds #app.tight when vertical space is short) ---------- */
@@ -597,7 +605,8 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   .pbtn.hold { height: calc(32px * var(--ps, 1)); margin-bottom: 10px; }
   .pbtn.rot { height: calc(46px * var(--ps, 1)); }
   .pbtn.drop { height: calc(36px * var(--ps, 1)); margin-top: 0; }
-  .zr { grid-area: 2 / 3; align-self: end; row-gap: 10px; }
+  .zr { grid-area: 2 / 3; align-self: end; column-gap: 12px; }
+  #app .pad .zr .pbtn.rot, #app .pad .zr .pbtn.drop { height: calc(96px * var(--ps, 1)); }
   .rail { grid-area: 2 / 1; align-self: start; max-height: calc(100% - 96px); flex-wrap: wrap; justify-content: flex-start; gap: 6px 10px; overflow-x: hidden; overflow-y: auto; padding: 0; }
   .rzoom { display: none; }
   .tray { grid-area: 2 / 3; align-self: start; grid-template-columns: repeat(3, 1fr); }

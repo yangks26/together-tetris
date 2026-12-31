@@ -358,6 +358,8 @@ function setupPwa() {
   const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   let deferred = null;
   const isMobile = isIOS || isAndroid;
+  // 카카오톡 안에서는 설치가 안 되므로, 버튼 한 번으로 Chrome/Safari 에서 다시 연다(방 코드 등 주소는 그대로)
+  const isKakao = isMobile && /KAKAOTALK/i.test(ua);
   // 인앱 브라우저(카톡·네이버·인스타 등)에서는 브라우저 밖으로 먼저 나가야 설치할 수 있어서 그 안내를 맨 앞에 둔다
   const inAppFirst = isIOS
     ? '오른쪽 아래(또는 위) ⋮ 메뉴 → “다른 브라우저로 열기”(Safari) → Safari의 공유 버튼에서 “홈 화면에 추가”(앱으로 설치)를 눌러요.'
@@ -383,7 +385,7 @@ function setupPwa() {
     el.btnFs.setAttribute('aria-label', fs ? '전체 화면 끄기' : '전체 화면');
     // beforeinstallprompt 가 없어도(카톡 인앱·iOS 등) 모바일에서는 '앱으로 설치' 버튼을 항상 보여 주고, 누르면 홈 화면 추가 방법을 연다
     el.btnInstall.hidden = inStandalone || !(deferred || isMobile);
-    el.btnInstall.textContent = deferred ? '앱으로 설치 (주소창 없이 전체 화면)' : '📲 앱으로 설치 (홈 화면에 추가)';
+    el.btnInstall.textContent = isKakao ? '📲 ' + (isIOS ? 'Safari' : 'Chrome') + '에서 열고 앱 설치하기' : (deferred ? '앱으로 설치 (주소창 없이 전체 화면)' : '📲 앱으로 설치 (홈 화면에 추가)');
     el.a2hs.hidden = inStandalone || !(isIOS || inApp || (isAndroid && !deferred));
     if (!el.a2hs.hidden) ensureSteps();
   }
@@ -399,7 +401,8 @@ function setupPwa() {
       try { d.prompt(); } catch (e) {}
       return;
     }
-    // 자동 설치 프롬프트가 없는 환경: 홈 화면에 추가 안내(#a2hs)를 펼쳐 바로 보여 준다
+    if (isKakao) { try { window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(window.location.href); } catch (e) {} }
+    // 자동 설치 프롬프트가 없는 환경(카톡에서 바깥 브라우저가 안 열린 경우 포함): 홈 화면에 추가 안내(#a2hs)를 펼쳐 바로 보여 준다
     try {
       el.a2hs.hidden = false;
       ensureSteps();

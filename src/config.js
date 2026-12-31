@@ -8,7 +8,7 @@ export const WELL = tok('--well'), GRID = tok('--grid'), ACCENT = tok('--accent'
 export const dpr = Math.min(window.devicePixelRatio || 1, 3);
 
 // 빌드 버전 — version.json 의 v 와 같아야 새 버전 알림이 동작한다 (tests/build_manifest.py 가 맞춘다)
-export const BUILD = '20261229-1248';
+export const BUILD = '20261231-1657';
 
 // ---------- storage helpers ----------
 export const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -164,6 +164,9 @@ export const clampN = (v, a, b, d) => { if (v === null || v === undefined || v =
 export const PS = [0.86, 1, 1.18];
 export const REPS = [{ mv: { delay: 230, rate: 85 }, dn: { delay: 160, rate: 60 } }, { mv: { delay: 160, rate: 55 }, dn: { delay: 120, rate: 40 } }, { mv: { delay: 110, rate: 34 }, dn: { delay: 80, rate: 26 } }];
 export const SWIPE = [1.3, 0.95, 0.7];
+// 아이템 블록: 한 번 나오면 최소 ITEM_GAP개는 일반 블록, 그 뒤 ITEM_CHANCE 확률(평균 12개에 1번꼴)
+export const ITEM_CHANCE = 0.12;
+export const ITEM_GAP = 4;
 export const SPRINT_LINES = 40;
 export const ULTRA_MS = 120000;
 export const VARIANTS = { classic: '기본', relax: '느긋하게', sprint: '40줄 빨리 지우기', ultra: '2분 점수전' };
