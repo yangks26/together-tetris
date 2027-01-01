@@ -182,6 +182,15 @@ body:not([data-padhold="1"]) #bHold { display: none; }
 /* 회전·낙하는 같은 크기로 나란히(회전이 바깥쪽 = 엄지 자리), 아래 버튼은 ← → 와 띄우고 폭을 줄여 오터치를 줄인다 */
 .zl { row-gap: 20px !important; }
 .pbtn.dn { justify-self: center; width: 70%; }
+/* ← → 는 가장 자주 누르는 버튼이라 크게 (높이·폭 모두) */
+.zl { row-gap: 16px !important; }
+.pbtn.mv { height: calc(76px * var(--ps, 1)); min-height: 44px; }
+#app .pbtn.mv svg { width: 34px; height: 34px; stroke-width: 2.8; }
+#app.tight .pbtn.mv svg { width: 30px; height: 30px; }
+#app .pad { gap: clamp(16px, 5vw, 32px); }
+.zl { flex: 1.2 1 0; }
+@media (max-height: 720px) { .pbtn.mv { height: calc(62px * var(--ps, 1)); } }
+@media (orientation: landscape) and (max-height: 520px) { .pbtn.mv { height: calc(68px * var(--ps, 1)); } }
 .zr { grid-template-columns: 1fr 1fr; column-gap: 14px; align-self: stretch; }
 #app .pad .zr .pbtn.rot, #app .pad .zr .pbtn.drop { height: auto; min-height: calc(84px * var(--ps, 1)); grid-auto-flow: row; gap: 4px; opacity: 1; }
 #app .zr .pbtn svg { width: 28px; height: 28px; }
@@ -323,6 +332,16 @@ body[data-flip="1"] .zr { order: 1; }
 #btnPause { font-size: 13px; }
 #btnPause[hidden] { display: none; }
 .slot, .allbtn { touch-action: manipulation; }
+/* 휴대폰: 보낼 상대 고르기 — 아이템 칸 자리를 덮고, 사람이 많으면 위로 늘어난다 */
+.picker { position: fixed; z-index: 50; display: grid; gap: 5px; align-content: end; background: #0f1624; border-radius: 12px; box-shadow: 0 0 0 4px #0f1624, 0 -8px 20px rgba(0,0,0,.55); }
+.picker[hidden] { display: none; }
+.picker .pk { min-width: 0; min-height: 52px; padding: 4px 6px; border-radius: 12px; border: 2px solid var(--accent); background: var(--panel-2); color: var(--fg); font-weight: 700; font-size: 13px; line-height: 1.15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; touch-action: manipulation; }
+.picker .pk .sn { flex: none; font-size: 11px; color: var(--muted); }
+/* 이름이 길면 두 줄로 — 잘려서 누군지 모르는 일이 없게 */
+.picker .pk .nm { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: break-all; text-align: center; }
+.picker .pk.sel { background: #2b3d63; }
+.picker .pk.no { border: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
 .rival .rh { display: contents; }
 .rival .sn { display: none; }
 .rival .nm, .rival .sc { display: block; }
@@ -1139,6 +1158,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   </div>
   <p class="keyhint" id="keyhint"><b>←</b><b>→</b> 이동 · <b>↑</b> 회전 · <b>↓</b> 아래 · <b>Space</b> 낙하 · <b>C</b> 보관 · <b>1~5</b> 아이템 · <b>F</b> 한방 · <b>P</b> 일시정지</p>
 
+<div class="picker" id="picker" hidden role="group" aria-label="아이템 보낼 상대"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>if (!window.Peer) { document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>'); }</script>
 <script type="module" src="src/main.js"></script>

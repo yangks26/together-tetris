@@ -26,7 +26,7 @@ export const el = {
   roomCode: $('roomCode'), btnCopy: $('btnCopy'), plist: $('plist'), btnStart: $('btnStart'),
   cnt: $('cnt'), overTitle: $('overTitle'), overSub: $('overSub'), overStats: $('overStats'), rank: $('rank'), btnAgain: $('btnAgain'), btnMenu: $('btnMenu'),
   toast: $('toast'), stScore: $('stScore'), stLines: $('stLines'), stLevel: $('stLevel'),
-  rzoom: $('rzoom'), tray: $('tray'), fxbar: $('fxbar'), cntMode: $('cntMode'), slots: [0, 1, 2, 3, 4].map((i) => $('slot' + i)), btnAll: $('btnAll'),
+  rzoom: $('rzoom'), tray: $('tray'), fxbar: $('fxbar'), cntMode: $('cntMode'), slots: [0, 1, 2, 3, 4].map((i) => $('slot' + i)), btnAll: $('btnAll'), picker: $('picker'),
   pauseSub: $('pauseSub'), btnResume: $('btnResume'), btnRestart: $('btnRestart'), btnPauseCfg: $('btnPauseCfg'), goal: $('goal'), goalLbl: $('goalLbl'), goalVal: $('goalVal'), pModes: $('pModes'), btnModes: $('btnModes'), modeBests: $('modeBests'), btnPauseQuit: $('btnPauseQuit'),
   mpBotMode: $('mpBotMode'), mpBotDiff: $('mpBotDiff'), descBot: $('descBot'), btnBotStart: $('btnBotStart'), btnBotCancel: $('btnBotCancel'),
   rkTabs: $('rkTabs'), rkNote: $('rkNote'), rkList: $('rkList'), rkMine: $('rkMine'), btnRankClose: $('btnRankClose'),
@@ -49,7 +49,7 @@ export const S = {
   setV: { mode: 'classic', map: 0, max: 4 }, emptyEls: [],
   handled: new Set(), seen: {}, seenIt: {},
   selMode: lsGet('tt-mode') === 'item' ? 'item' : 'classic',
-  targetSel: null, armed: -1, lastPush: 0, wake: null,
+  targetSel: null, armed: -1, armedAll: false, lastPush: 0, wake: null,
   name: (lsGet('tt-name') || '').slice(0, 10) || ('플레이어' + (10 + Math.floor(Math.random() * 90))),
   cfg: {
     snd: lsGet('tt-snd') !== '0', bgm: lsGet('tt-bgm') !== '0', vol: clampN(lsGet('tt-vol'), 10, 100, 70), vib: lsGet('tt-vib') !== '0',

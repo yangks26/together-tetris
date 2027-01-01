@@ -5,7 +5,8 @@ import { S, el, $, ui, game, net, hooks, say, setErr, readName, applyMap } from 
 import { sfx, buzz } from '../audio/sfx.js';
 import { iconEl } from './canvas.js';
 import { startBotGame } from '../bot/bot.js';
-import { useItem, fireAll } from '../game/items.js';
+import { useItem, fireAll, aliveRivals, rivalTap, cancelAim } from '../game/items.js';
+import { seats } from './rail.js';
 
 // ---------- 친구에게 공유하기 (#btnShare) ----------
 // 모바일 등 navigator.share 지원 환경 → 시스템 공유 시트 / 미지원(PC 등) → 링크 복사 + 안내 토스트
@@ -267,12 +268,68 @@ function renderTray() {
     else { b.replaceChildren(); b.setAttribute('aria-label', '빈칸'); b.title = ''; }
   });
 }
+// ---------- 휴대폰: 아이템을 보낼 상대를 아이템 칸 자리에서 고르기 ----------
+// 터치 화면(또는 좁은 화면)에서만 띄운다. PC 는 지금처럼 상대 화면을 눌러 조준.
+function usePicker() {
+  try { return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 900; } catch (e) { return false; }
+}
+let pickKey = '', pickAt = 0;
+function pickButton(cls, run) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = cls;
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (performance.now() - pickAt < 200) return;      // 아이템 칸을 두 번 두드려 바로 발사되는 것 방지
+    run(); syncItems();
+  });
+  return b;
+}
+function syncPicker(on) {
+  if (!el.picker) return;
+  const open = on && S.state === 'play' && (S.armed >= 0 || S.armedAll) && usePicker();
+  if (!open) {
+    if (pickKey) { pickKey = ''; el.picker.hidden = true; el.picker.replaceChildren(); }
+    return;
+  }
+  const r = el.tray.getBoundingClientRect();
+  const num = seats();
+  const rivals = aliveRivals();      // 위쪽 상대 화면과 같은 순서
+  const key = [S.armed, S.armedAll, S.targetSel, Math.round(r.left), Math.round(r.width), Math.round(r.bottom),
+    ...rivals.map((o) => o.peer + ':' + o.name + ':' + (num.get(o.peer) || ''))].join('|');
+  if (key === pickKey) return;
+  if (!pickKey) pickAt = performance.now();
+  pickKey = key;
+  const btns = rivals.map((o) => {
+    const b = pickButton('pk' + (S.targetSel === o.peer ? ' sel' : ''), () => rivalTap(o.peer));
+    const sn = document.createElement('span'); sn.className = 'sn'; sn.textContent = String(num.get(o.peer) || '');
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = o.name;
+    nm.style.color = 'hsl(' + hueOf(o.peer) + ' 70% 78%)';
+    b.setAttribute('aria-label', o.name + '에게 보내기');
+    b.append(sn, nm);
+    return b;
+  });
+  const no = pickButton('pk no', cancelAim); no.textContent = '✕ 취소';
+  btns.push(no);
+  const cols = Math.min(btns.length, Math.max(2, Math.min(4, Math.floor(r.width / 86))));
+  el.picker.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+  el.picker.style.left = r.left + 'px';
+  el.picker.style.width = r.width + 'px';
+  // 아이템 칸이 화면 아래쪽이면 위로, 위쪽(가로로 눕힌 폰)이면 아래로 늘어나게 붙인다
+  const low = r.top + r.height / 2 > window.innerHeight / 2;
+  el.picker.style.bottom = low ? (window.innerHeight - r.bottom) + 'px' : 'auto';
+  el.picker.style.top = low ? 'auto' : r.top + 'px';
+  el.picker.style.minHeight = r.height + 'px';
+  el.picker.replaceChildren(...btns);
+  el.picker.hidden = false;
+}
+
 export function syncItems() {
   const G = S.G;
   const on = !!G && G.mode === 'item';
   el.tray.hidden = !on;
   if (S.armed >= 0 && !(on && S.state === 'play' && G.inv[S.armed] && ITEMS[G.inv[S.armed]].kind === 'atk')) S.armed = -1;
-  el.rail.dataset.aim = S.armed >= 0 ? '1' : '0';
+  if (S.armedAll && !(on && S.state === 'play' && G.inv.some((id) => ITEMS[id].kind === 'atk'))) S.armedAll = false;
+  el.rail.dataset.aim = S.armed >= 0 || S.armedAll ? '1' : '0';
+  syncPicker(on);
   const key = on ? G.inv.join(',') + '|' + S.armed : '';
   if (key !== S.trayKey) {
     S.trayKey = key; renderTray();
@@ -606,6 +663,6 @@ export function initPanels() {
 }
 
 ui.showPanel = showPanel; ui.updateChip = updateChip; ui.refreshRoom = refreshRoom; ui.renderOver = renderOver; ui.renderPbar = renderPbar;
-ui.openSettings = openSettings; ui.syncItems = syncItems; ui.syncMode = syncMode;
+ui.openSettings = openSettings; ui.usePicker = usePicker; ui.syncItems = syncItems; ui.syncMode = syncMode;
 ui.setErr = setErr; ui.rndCode = rndCode; ui.applyCfg = applyCfg;
 ui.shareGame = shareGame;
