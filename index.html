@@ -332,6 +332,15 @@ body[data-flip="1"] .zr { order: 1; }
 #btnPause { font-size: 13px; }
 #btnPause[hidden] { display: none; }
 .slot, .allbtn { touch-action: manipulation; }
+/* 휴대폰: 아이템을 누르면 아이템 칸이 상대 이름표로 바뀐다 */
+.picker { position: fixed; z-index: 50; display: grid; gap: 3px; align-content: start; background: #0f1624; border-radius: 12px; box-shadow: 0 0 0 4px #0f1624; }
+.picker[hidden] { display: none; }
+.picker .pk { min-width: 0; min-height: 0; overflow: hidden; padding: 2px 1px; border-radius: 11px; border: 2px solid var(--accent); background: var(--panel-2); color: var(--fg); font-weight: 700; font-size: 11.5px; line-height: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; touch-action: manipulation; }
+/* 이름이 길면 세 줄까지 — 잘려서 누군지 모르는 일이 없게. 글자색은 위쪽 상대 화면의 이름 색과 같다 */
+.picker .pk .nm { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; word-break: break-all; text-align: center; }
+.picker .pk.sel { background: #2b3d63; }
+.picker .pk.no { border: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+
 .rival .rh { display: contents; }
 .rival .sn { display: none; }
 .rival .nm, .rival .sc { display: block; }
@@ -1149,6 +1158,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   </div>
   <p class="keyhint" id="keyhint"><b>←</b><b>→</b> 이동 · <b>↑</b> 회전 · <b>↓</b> 아래 · <b>Space</b> 낙하 · <b>C</b> 보관 · <b>1~5</b> 아이템 · <b>F</b> 한방 · <b>P</b> 일시정지</p>
 
+<div class="picker" id="picker" hidden role="group" aria-label="아이템 보낼 상대"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>if (!window.Peer) { document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>'); }</script>
 <script type="module" src="src/main.js"></script>

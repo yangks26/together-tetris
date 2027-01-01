@@ -53,12 +53,13 @@ export function useItem(i) {
   const G = S.G;
   const id = G.inv[i];
   if (!id) return;
+  S.armedAll = false;
   if (ITEMS[id].kind === 'atk') {
     const alive = aliveRivals();
     if (!alive.length) { S.armed = -1; say('공격할 상대가 없어요'); return; }
     if (alive.length === 1) { S.armed = -1; fireOne(i, alive[0]); return; }
     if (S.armed === i) { S.armed = -1; say('조준을 취소했어요'); }
-    else { S.armed = i; say('누구에게 보낼까요? 상대 화면을 누르세요'); }
+    else { S.armed = i; if (!(ui.usePicker && ui.usePicker())) say('누구에게 보낼까요? 상대 화면을 누르세요'); }   // 휴대폰은 이름표가 바로 뜨므로 안내 말풍선 없음
     return;
   }
   // ---- 자가 아이템 ----
@@ -94,7 +95,14 @@ export function fireAll() {
   const alive = aliveRivals();
   if (!alive.length) { say('공격할 상대가 없어요'); return; }
   const target = alive.length === 1 ? alive[0] : alive.find((o) => o.peer === S.targetSel);
-  if (!target) { say('먼저 상대 화면을 눌러 조준하세요'); return; }
+  if (!target) {
+    // 휴대폰: 화면 위까지 손을 올리지 않게 아이템 칸 자리에서 상대를 고른다
+    if (ui.usePicker && ui.usePicker()) {
+      S.armed = -1; S.armedAll = !S.armedAll;
+    } else say('먼저 상대 화면을 눌러 조준하세요');
+    return;
+  }
+  S.armedAll = false;
   const boost = idx.length >= 3;
   idx.forEach((i, k) => sendItem(G.inv[i], target, boost, i, k * 70));
   flushItems();
@@ -106,6 +114,11 @@ export function rivalTap(peer) {
   const o = S.others.find((x) => x.peer === peer);
   if (!o) return;
   if (S.state === 'watch') { if (o.st === 'play') { S.watchPeer = peer; S.targetSel = peer; ui.renderRail(); ui.renderPbar(); } return; }
+  if (S.armedAll && can() && S.G.mode === 'item') {
+    if (!(o.r === S.round && o.st === 'play')) { say('이미 탈락한 상대예요'); return; }
+    S.targetSel = peer; fireAll(); ui.renderRail();
+    return;
+  }
   if (S.armed >= 0 && can() && S.G.mode === 'item') {
     if (!(o.r === S.round && o.st === 'play')) { say('이미 탈락한 상대예요'); return; }
     const i = S.armed; S.armed = -1; S.targetSel = peer;
@@ -116,6 +129,7 @@ export function rivalTap(peer) {
   if (S.targetSel) say(o.name + ' 조준');
   ui.renderRail();
 }
+export function cancelAim() { S.armed = -1; S.armedAll = false; }
 export function applyAttack(id, from, boost) {
   const G = S.G;
   if (!G || !ITEMS[id]) return;

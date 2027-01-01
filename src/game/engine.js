@@ -11,7 +11,7 @@ export function releaseWake() { try { if (S.wake) S.wake.release(); } catch (e) 
 
 export function beginRound(id, seed, mine, mode) {
   mode = mode === 'item' ? 'item' : 'classic';
-  S.round = id; S.handled.add(id); S.seen = {}; S.seenIt = {}; S.feedG = {}; S.feedI = {}; S.maxP = 1; S.armed = -1;
+  S.round = id; S.handled.add(id); S.seen = {}; S.seenIt = {}; S.feedG = {}; S.feedI = {}; S.maxP = 1; S.armed = -1; S.armedAll = false;
   clearTimeout(S.practT); S.myReady = false; if (S.nroom) S.nroom.presence({ rd: 0 }).catch(() => {});
   S.G = newGame(seed, mode); S.G.variant = (S.nroom || S.botOn) ? 'classic' : S.variant; fillQueue(); S.prevDirty = true;
   el.cntMode.textContent = mode === 'item' ? '아이템전' : '기본전';
@@ -106,7 +106,7 @@ export function readyInfo() {
 // ---- practice: a private solo game while waiting; the host's start ends it automatically ----
 export function newPractice() {
   clearTimeout(S.practT);
-  S.G = newGame(Math.floor(Math.random() * 4294967295), 'classic'); fillQueue(); S.prevDirty = true; S.armed = -1;
+  S.G = newGame(Math.floor(Math.random() * 4294967295), 'classic'); fillQueue(); S.prevDirty = true; S.armed = -1; S.armedAll = false;
   S.state = 'practice'; S.paused = false; ui.showPanel(null); spawnNext();
 }
 export function startPractice() {

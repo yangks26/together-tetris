@@ -100,7 +100,7 @@ export function renderRail() {
   const showRail = waitSeats || (S.others.length > 0 && S.state !== 'room' && S.state !== 'practice');
   el.rail.hidden = !showRail;
   el.rail.className = 'rail' + (S.others.length >= 5 && !wide ? ' dense' : '');
-  el.rail.dataset.aim = S.armed >= 0 ? '1' : '0';
+  el.rail.dataset.aim = S.armed >= 0 || S.armedAll ? '1' : '0';
   const app = document.getElementById('app');
   if (app) app.classList.toggle('rv', showRail);   // className 덮어쓰기는 layout() 이 붙인 tight 등을 지우므로 classList 로 토글
   el.rzoom.hidden = wide || isShort() || !showRail || !!S.railCompact;
