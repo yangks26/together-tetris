@@ -182,6 +182,15 @@ body:not([data-padhold="1"]) #bHold { display: none; }
 /* 회전·낙하는 같은 크기로 나란히(회전이 바깥쪽 = 엄지 자리), 아래 버튼은 ← → 와 띄우고 폭을 줄여 오터치를 줄인다 */
 .zl { row-gap: 20px !important; }
 .pbtn.dn { justify-self: center; width: 70%; }
+/* ← → 는 가장 자주 누르는 버튼이라 크게 (높이·폭 모두) */
+.zl { row-gap: 16px !important; }
+.pbtn.mv { height: calc(76px * var(--ps, 1)); min-height: 44px; }
+#app .pbtn.mv svg { width: 34px; height: 34px; stroke-width: 2.8; }
+#app.tight .pbtn.mv svg { width: 30px; height: 30px; }
+#app .pad { gap: clamp(16px, 5vw, 32px); }
+.zl { flex: 1.2 1 0; }
+@media (max-height: 720px) { .pbtn.mv { height: calc(62px * var(--ps, 1)); } }
+@media (orientation: landscape) and (max-height: 520px) { .pbtn.mv { height: calc(68px * var(--ps, 1)); } }
 .zr { grid-template-columns: 1fr 1fr; column-gap: 14px; align-self: stretch; }
 #app .pad .zr .pbtn.rot, #app .pad .zr .pbtn.drop { height: auto; min-height: calc(84px * var(--ps, 1)); grid-auto-flow: row; gap: 4px; opacity: 1; }
 #app .zr .pbtn svg { width: 28px; height: 28px; }
@@ -1098,6 +1107,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
         <ul class="plist rank" id="rank"></ul>
         <div class="modepick" id="mpOver" role="group" aria-label="게임 방식"><button type="button" data-mode="classic">기본전</button><button type="button" data-mode="item">아이템전</button></div>
         <p class="modedesc" id="descOver"></p>
+        <button class="btn primary" id="btnOverWatch" type="button" hidden>남은 경기 관전하기</button>
         <button class="btn primary" id="btnAgain" type="button">다시 시작</button>
         <button class="btn" id="btnMenu" type="button">처음 화면으로</button>
       </section>

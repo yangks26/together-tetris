@@ -240,11 +240,12 @@ export function recOf(peer, short) {
   return short ? ' ' + t[0] + '승' : ' · ' + t[0] + '승 ' + (t[1] - t[0]) + '패';
 }
 export function tallyRound() {
-  if (!S.iAmHost || !S.nroom || S.state !== 'over' || !S.G || !S.round || S.tallied.has(S.round)) return;
+  const G = S.state === 'watch' ? S.watchG : (S.state === 'over' ? S.G : null);     // 방장이 탈락 뒤 관전 중이어도 전적을 센다
+  if (!S.iAmHost || !S.nroom || !G || !S.round || S.tallied.has(S.round)) return;
   const rs = S.others.filter((o) => o.r === S.round);
   if (!rs.length || rs.some((o) => o.st === 'play')) return;
   S.tallied.add(S.round);
-  const players = [{ peer: S.myPeer, win: !!S.G.win }].concat(rs.map((o) => ({ peer: o.peer, win: o.w })));
+  const players = [{ peer: S.myPeer, win: !!G.win }].concat(rs.map((o) => ({ peer: o.peer, win: o.w })));
   const here = new Set([S.myPeer].concat(S.others.map((o) => o.peer)));
   const next = Object.create(null);
   for (const k of Object.keys(S.tally)) if (here.has(k)) next[k] = S.tally[k];
@@ -254,11 +255,12 @@ export function tallyRound() {
   ui.refreshRoom(); ui.renderRail(); ui.renderOver();
 }
 
-// ---- spectating: join a room while a round is running and just watch ----
+// ---- spectating: join a room while a round is running and just watch — or keep watching after being knocked out ----
 export function startWatch() {
-  if (!S.nroom || S.state !== 'room') return;
+  if (!S.nroom || (S.state !== 'room' && S.state !== 'over')) return;
   const pl = S.others.filter((o) => o.st === 'play');
   if (!pl.length) return;
+  S.watchG = S.state === 'over' ? S.G : null;        // 탈락 뒤 관전이면 끝나고 결과 화면으로 돌아온다
   S.watchPeer = pl[0].peer; S.targetSel = null;
   S.state = 'watch'; S.G = null; S.prevDirty = true;
   try { document.body.dataset.watch = '1'; } catch (e) {}
@@ -266,8 +268,10 @@ export function startWatch() {
 }
 export function endWatch() {
   if (S.state !== 'watch') return;
-  S.watchPeer = null; S.state = 'room'; S.G = null; S.prevDirty = true;
+  const mine = S.watchG; S.watchG = null;
+  S.watchPeer = null; S.state = mine ? 'over' : 'room'; S.G = mine; S.prevDirty = true;
   try { document.body.dataset.watch = '0'; } catch (e) {}
+  if (mine) { ui.showPanel('over'); ui.renderOver(); ui.renderPbar(); ui.renderRail(); ui.layoutSoon(); return; }
   ui.showPanel('room'); ui.refreshRoom(); ui.renderRail(); ui.layoutSoon();
 }
 export function watchTarget() {
@@ -387,7 +391,8 @@ export async function leaveToMenu() {
     clearTimeout(S.practT);
     if (S.offPeers) S.offPeers(); if (S.offConn) S.offConn();
     S.offPeers = S.offConn = null; S.nroom = null; S.roomCode = ''; S.others = []; S.myPeer = null;
-    S.tally = Object.create(null); S.lastTl = S.tally; S.tallied.clear(); S.watchPeer = null;
+    S.tally = Object.create(null); S.lastTl = S.tally; S.tallied.clear(); S.watchPeer = null; S.watchG = null;
+    try { document.body.dataset.watch = '0'; } catch (e) {}      // 관전 중에 나가도 조작 버튼이 숨은 채 남지 않게
     S.iAmHost = false; S.roomTitle = ''; S.roomPw = ''; S.roomLocked = false; S.roomMax = 8; S.roomKey = ''; applyMap(S.cfg.map);
     ui.renderRail(); ui.updateChip(); net.publishLobby(true);
     try { await r.leave(); } catch (e) {}

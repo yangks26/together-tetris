@@ -205,6 +205,9 @@ export function renderOver() {
   if (versus) {
     el.rank.replaceChildren(...list.map((e, i) => liRow(e.name + game.recOf(e.peer), e.s.toLocaleString('ko-KR'), e.w ? '우승' : e.st === 'play' ? '경기 중' : '탈락', e.w ? 'win' : e.st === 'play' ? 'play' : '', String(i + 1))));
   }
+  const canWatch = !!S.nroom && rs.some((o) => o.st === 'play');
+  el.btnOverWatch.hidden = !canWatch;
+  el.btnAgain.classList.toggle('primary', !canWatch);
   const toRoom = !!S.nroom && S.others.length > 0;
   const busy = S.nroom && !toRoom && rs.some((o) => o.st === 'play');
   el.mpOver.hidden = !!S.nroom;
@@ -217,7 +220,7 @@ export function renderPbar() {
   const on = (S.state === 'practice' || watching) && !!S.nroom;
   el.pbar.hidden = !on;
   if (!on) return;
-  el.pbStop.textContent = watching ? '대기방으로' : '연습 끝';
+  el.pbStop.textContent = watching ? (S.watchG ? '결과 보기' : '대기방으로') : '연습 끝';
   if (watching) {
     const w = game.watchTarget();
     el.pbReady.hidden = true; el.pbStart.hidden = true;
@@ -524,6 +527,7 @@ export function initPanels() {
   el.btnPractice.addEventListener('click', game.startPractice);
   el.pbStop.addEventListener('click', () => { if (S.state === 'watch') game.endWatch(); else game.endPractice(); });
   el.btnWatch.addEventListener('click', game.startWatch);
+  el.btnOverWatch.addEventListener('click', () => { game.startWatch(); ui.renderPbar(); });
 
   // ---- settings panel ----
   pick('cfSnd', (v) => { S.cfg.snd = v === 1; lsSet('tt-snd', v ? '1' : '0'); if (S.cfg.snd) { sfx('pop'); } });
