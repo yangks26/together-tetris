@@ -351,6 +351,8 @@ function setupPwa() {
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
   const isAndroid = /Android/.test(ua);
   const inApp = /KAKAOTALK|NAVER\(inapp|FBAN|FBAV|Instagram|Line\/|DaumApps/i.test(ua);
+  // 삼성 인터넷은 메뉴 위치(≡)와 이름(현재 페이지 추가)이 크롬과 달라서 따로 안내한다
+  const isSamsung = isAndroid && !inApp && /SamsungBrowser/i.test(ua);
   const mm = (q) => { try { return !!(window.matchMedia && window.matchMedia(q).matches); } catch (e) { return false; } };
   const standalone = () => !!nav.standalone || mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)');
   const root = document.documentElement || {};
@@ -363,14 +365,17 @@ function setupPwa() {
   // 인앱 브라우저(카톡·네이버·인스타 등)에서는 브라우저 밖으로 먼저 나가야 설치할 수 있어서 그 안내를 맨 앞에 둔다
   const inAppFirst = isIOS
     ? '오른쪽 아래(또는 위) ⋮ 메뉴 → “다른 브라우저로 열기”(Safari) → Safari의 공유 버튼에서 “홈 화면에 추가”(앱으로 설치)를 눌러요.'
-    : '오른쪽 아래(또는 위) ⋮ 메뉴 → “다른 브라우저로 열기”(Chrome) → “앱으로 설치”를 눌러요.';
+    : '오른쪽 아래(또는 위) ⋮ 메뉴 → “다른 브라우저로 열기”를 눌러요.';
   const steps = isIOS
     ? ['화면 아래(또는 위)에 있는 공유 버튼(네모에서 화살표가 나온 모양)을 눌러요.', '메뉴를 위로 밀어서 “홈 화면에 추가”를 눌러요.', '오른쪽 위 “추가”를 누르면 끝! 이제 홈 화면의 아이콘으로 열면 주소창 없이 꽉 찬 화면이에요.']
-    : ['브라우저 오른쪽 위의 ⋮ 메뉴를 눌러요.', '“홈 화면에 추가” 또는 “앱 설치”를 눌러요.', '“추가”(또는 “설치”)를 누르면 끝! 홈 화면의 아이콘으로 열면 주소창이 없어요.'];
+    : isSamsung
+      ? ['화면 아래(또는 위)의 ≡ 메뉴를 눌러요.', '“현재 페이지 추가” → “홈 화면”을 눌러요.', '“추가”를 누르면 끝! 이제 홈 화면의 아이콘으로 열 수 있어요.']
+      : [inApp ? '열린 브라우저의 메뉴를 눌러요. (크롬은 오른쪽 위 ⋮, 삼성 인터넷은 아래 ≡)' : '브라우저 오른쪽 위의 ⋮ 메뉴를 눌러요.', inApp ? '“홈 화면에 추가” 또는 “앱 설치”를 눌러요. (삼성 인터넷은 “현재 페이지 추가” → “홈 화면”)' : '“홈 화면에 추가” 또는 “앱 설치”를 눌러요.', '“추가”(또는 “설치”)를 누르면 끝! 홈 화면의 아이콘으로 열면 주소창이 없어요.'];
   if (inApp) steps.unshift(inAppFirst);
   const note = isIOS
     ? (inApp ? '지금은 카카오톡 같은 앱 안에서 열린 것 같아요. 오른쪽 아래(또는 위) 메뉴에서 “Safari로 열기”를 먼저 누른 뒤 위 순서대로 해 주세요.' : '아이폰은 사파리(Safari)에서만 추가할 수 있어요. 애플 정책상 버튼 한 번으로 자동 추가는 안 돼요.')
-    : (inApp ? '지금은 카카오톡 같은 앱 안에서 열린 것 같아요. 메뉴의 “다른 브라우저로 열기”로 크롬에서 열면 설치 버튼이 나와요.' : '');
+    : (inApp ? '지금은 카카오톡 같은 앱 안에서 열린 것 같아요. 크롬으로 넘어가지 않으면 크롬 앱을 직접 열고 together-tetris.vercel.app 을 입력해 주세요.'
+      : (isSamsung ? '비밀 모드에서는 설치가 안 될 수 있어요. 일반 탭에서 열어 주세요.' : ''));
   function ensureSteps() {
     if (el.a2hsSteps.children.length) return;
     steps.forEach((t) => { const li = document.createElement('li'); li.textContent = t; el.a2hsSteps.appendChild(li); });
@@ -395,13 +400,33 @@ function setupPwa() {
       else { const r = reqFs.call(root); if (r && r.catch) r.catch(() => {}); }
     } catch (e) {}
   });
+  const openByKakao = () => { try { window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(window.location.href); } catch (e) {} };
+  // openExternal 은 '기본 브라우저'(갤럭시는 대개 삼성 인터넷)로 열린다. 안드로이드에서는 intent 로 크롬을 지정해서 연다.
+  function openOutside() {
+    if (!isAndroid) { openByKakao(); return; }
+    // 크롬이 안 열리면(화면이 그대로면) 기본 브라우저로라도 연다
+    const timer = setTimeout(() => { cancel(); if (document.visibilityState !== 'hidden') openByKakao(); }, 2000);
+    function cancel() {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', cancel);
+      window.removeEventListener('blur', cancel);
+      document.removeEventListener('visibilitychange', cancel);
+    }
+    window.addEventListener('pagehide', cancel);
+    window.addEventListener('blur', cancel);
+    document.addEventListener('visibilitychange', cancel);
+    try {
+      const l = window.location;
+      l.href = 'intent://' + l.host + l.pathname + l.search + '#Intent;scheme=' + l.protocol.replace(':', '') + ';package=com.android.chrome;end';
+    } catch (e) {}
+  }
   el.btnInstall.addEventListener('click', () => {
     if (deferred) {
       const d = deferred; deferred = null; refresh();
       try { d.prompt(); } catch (e) {}
       return;
     }
-    if (isKakao) { try { window.location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(window.location.href); } catch (e) {} }
+    if (isKakao) openOutside();
     // 자동 설치 프롬프트가 없는 환경(카톡에서 바깥 브라우저가 안 열린 경우 포함): 홈 화면에 추가 안내(#a2hs)를 펼쳐 바로 보여 준다
     try {
       el.a2hs.hidden = false;
