@@ -1,130 +1,73 @@
-// 같이 테트리스 — 기사 대결 화면: 테트리스 블록으로 만든 두 기사, 선택 버튼 3개, 구경 화면
+// 같이 테트리스 — 기사 난투 화면: 무대 그리기, 조작 버튼, 구경 안내
 import { COLORS } from '../config.js';
-import { S, el, ui, hooks } from '../state.js';
-import { MOVES, T_INTRO, T_CHOOSE, T_SHOW } from '../game/duel.js';
+import { S, el, ui } from '../state.js';
+import { AW, AH } from '../game/arena.js';
+import { T_INTRO, T_FIGHT, press } from '../game/duel.js';
+import { drawKnight, drawStage, drawFx, banner } from './knights.js';
 import { paintCell, fit } from './canvas.js';
 
-const W = 320, H = 170;
-// 블록 모양마다 다른 기사: [몸통 칸(4×3 안), 색 번호, 이름]
-const KNIGHTS = [
-  { n: 'T 기사', c: 3, body: [[1, 0], [0, 1], [1, 1], [2, 1]] },
-  { n: 'I 창기병', c: 1, body: [[1, -1], [1, 0], [1, 1], [1, 2]] },
-  { n: 'O 방패병', c: 2, body: [[0, 0], [1, 0], [0, 1], [1, 1]] },
-  { n: 'L 검사', c: 7, body: [[0, -1], [0, 0], [0, 1], [1, 1]] },
-  { n: 'J 검사', c: 6, body: [[1, -1], [1, 0], [1, 1], [0, 1]] },
-  { n: 'S 근위병', c: 4, body: [[1, 0], [2, 0], [0, 1], [1, 1]] },
-  { n: 'Z 근위병', c: 5, body: [[0, 0], [1, 0], [1, 1], [2, 1]] }
-];
-const knightOf = (peer) => { let h = 0; for (const ch of String(peer)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % KNIGHTS.length; };
-const nameOf = (peer) => (peer === S.myPeer ? S.name : ((S.others.find((o) => o.peer === peer) || {}).name || '친구'));
+const nameOf = (id) => (id === S.myPeer ? S.name : ((S.others.find((o) => o.peer === id) || {}).name || '친구'));
+let shown = '', closed = '', cv = null;
 
-function round(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-function weapon(c, move, s) {
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  if (move === 2) {                                   // 창
-    c.strokeStyle = '#9a6b43'; c.lineWidth = s * 0.22; c.beginPath(); c.moveTo(-s * 0.7, 0); c.lineTo(s * 2.3, 0); c.stroke();
-    c.fillStyle = '#e8eefb'; c.beginPath(); c.moveTo(s * 3.1, 0); c.lineTo(s * 2.2, -s * 0.38); c.lineTo(s * 2.2, s * 0.38); c.closePath(); c.fill();
-  } else if (move === 3) {                            // 방패
-    c.fillStyle = '#b9c6e4'; c.strokeStyle = '#ffc857'; c.lineWidth = s * 0.18;
-    c.beginPath(); c.moveTo(s * 0.1, -s * 1.05); c.lineTo(s * 1.35, -s * 0.8); c.quadraticCurveTo(s * 1.35, s * 0.6, s * 0.72, s * 1.15); c.quadraticCurveTo(s * 0.1, s * 0.6, s * 0.1, -s * 1.05); c.closePath(); c.fill(); c.stroke();
-  } else {                                            // 검
-    c.rotate(-0.75);
-    c.fillStyle = '#e8eefb'; c.beginPath(); c.moveTo(s * 0.35, -s * 0.2); c.lineTo(s * 2.15, -s * 0.2); c.lineTo(s * 2.55, 0); c.lineTo(s * 2.15, s * 0.2); c.lineTo(s * 0.35, s * 0.2); c.closePath(); c.fill();
-    c.strokeStyle = '#ffc857'; c.lineWidth = s * 0.24; c.beginPath(); c.moveTo(s * 0.35, -s * 0.55); c.lineTo(s * 0.35, s * 0.55); c.stroke();
-    c.strokeStyle = '#9a6b43'; c.beginPath(); c.moveTo(s * 0.35, 0); c.lineTo(-s * 0.35, 0); c.stroke();
-  }
-}
-// dir: 1 이면 오른쪽을 본다. fall: 0→1 지면 블록으로 흩어진다
-function knight(c, k, cx, ground, dir, move, fall, T) {
-  const K = KNIGHTS[k], s = 19;
-  const xs = K.body.map((b) => b[0]), ys = K.body.map((b) => b[1]);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const bw = (maxX - minX + 1) * s, bh = (maxY - minY + 1) * s, leg = 11;
-  const bob = fall ? 0 : Math.sin(T / 260 + cx) * 2;
-  const top = ground - leg - bh + bob;
-  c.save(); c.translate(cx, 0); c.scale(dir, 1);
-  if (fall > 0) {                                     // 흩어지는 블록
-    K.body.forEach(([x, y], i) => {
-      const px = (x - minX) * s - bw / 2, py = top + (y - minY) * s;
-      const q = Math.min(1, fall);
-      c.save(); c.translate(px + s / 2 - q * (10 + i * 13), py + s / 2 + q * q * (ground - py - s / 2 - s / 2)); c.rotate(-q * (1 + i * 0.6));
-      paintCell(c, -s / 2, -s / 2, s, K.c); c.restore();
-    });
-    c.restore(); return;
-  }
-  c.fillStyle = '#46557c';                            // 다리
-  round(c, -bw / 2 + 4, ground - leg + bob - 2, 9, leg - bob + 2, 3); c.fill();
-  round(c, bw / 2 - 13, ground - leg + bob - 2, 9, leg - bob + 2, 3); c.fill();
-  K.body.forEach(([x, y]) => paintCell(c, (x - minX) * s - bw / 2, top + (y - minY) * s, s, K.c));
-  // 투구: 맨 윗칸 위에 얹는다
-  const head = K.body.filter((b) => b[1] === minY).map((b) => b[0]);
-  const hx = ((Math.min(...head) + Math.max(...head)) / 2 - minX + 0.5) * s - bw / 2, hy = top - 15;
-  c.fillStyle = COLORS[K.c];                          // 깃털 장식
-  c.beginPath(); c.moveTo(hx - 2, hy - 2); c.quadraticCurveTo(hx - 16, hy - 16, hx - 22, hy + 2); c.quadraticCurveTo(hx - 12, hy - 5, hx - 2, hy + 3); c.fill();
-  c.fillStyle = '#cfd9ee'; round(c, hx - 12, hy - 4, 24, 21, 10); c.fill();
-  c.fillStyle = '#8f9dbd'; c.fillRect(hx - 12, hy + 12, 24, 4);
-  c.fillStyle = '#10182a'; round(c, hx - 2, hy + 4, 14, 5, 2); c.fill();
-  c.fillStyle = '#ffffff'; c.fillRect(hx + 4, hy + 5, 3, 3);
-  c.save(); c.translate(bw / 2 + 2, top + bh * 0.55); weapon(c, move, 16); c.restore();
-  c.restore();
-}
-
-let shown = '', cv = null;
 export function syncDuel() {
   const d = S.duel;
-  if (!d) {
+  if (!d || d.id === closed) {
     if (shown) { shown = ''; el.duel.hidden = true; }
     return;
   }
-  const now = performance.now(), t = now - d.t0;
-  const mine = d.a === S.myPeer || d.b === S.myPeer;
-  // 내가 대결자면 항상 왼쪽
-  const flip = d.b === S.myPeer;
-  const left = flip ? d.b : d.a, right = flip ? d.a : d.b;
+  const t = performance.now(), age = t - d.t0;
   if (shown !== d.id) {
     shown = d.id; el.duel.hidden = false;
-    el.duelA.textContent = nameOf(left) + ' · ' + KNIGHTS[knightOf(left)].n;
-    el.duelB.textContent = nameOf(right) + ' · ' + KNIGHTS[knightOf(right)].n;
-    cv = fit(el.duelCv, W, H);
+    el.duelA.textContent = d.A.map(nameOf).join('·');
+    el.duelB.textContent = d.B.map(nameOf).join('·');
+    el.duelA.dataset.t = d.team ? '1' : ''; el.duelB.dataset.t = d.team ? '2' : '';
+    el.duelPad.hidden = !d.me;
+    el.duel.classList.toggle('playing', !!d.me);
+    cv = fit(el.duelCv, AW, AH);
   }
-  const res = d.res;
-  const choosing = !res && t >= T_INTRO && t < T_INTRO + T_CHOOSE;
-  el.duelMoves.hidden = !mine || !!res;
-  Array.from(el.duelMoves.children).forEach((b) => {
-    const m = Number(b.dataset.m);
-    b.disabled = !choosing || !!d.pick;
-    b.classList.toggle('on', d.pick === m);
-  });
+  el.duelClose.hidden = !!d.me || S.state === 'play';
   let sub;
-  if (res) sub = !res.w ? '무승부! 벌점 없음' : nameOf(res.w) + ' 승! ' + nameOf(res.w === d.a ? d.b : d.a) + '에게 벌점 ' + d.pot + '줄';
-  else if (t < T_INTRO) sub = mine ? '큰 공격이 맞붙었어요! 벌점 ' + d.pot + '줄을 건 승부' : '두 기사의 대결을 구경하세요! 벌점 ' + d.pot + '줄';
-  else if (mine) sub = d.pick ? MOVES[d.pick] + ' 준비! 상대를 기다려요' : (choosing ? '하나를 고르세요!' : '결과를 기다려요');
-  else sub = '누가 이길까요?';
+  if (d.res) sub = !d.res.w ? '무승부! 벌점 없음' : (d.side ? (d.side === d.res.w ? '우리 편 승리! ' : '우리 편 패배… ') : (d.res.w === 1 ? d.A : d.B).map(nameOf).join('·') + ' 승리! ') + '벌점 ' + d.pot + '줄';
+  else if (!d.me) sub = '구경 중 · 벌점 ' + d.pot + '줄이 걸렸어요';
+  else if (age < T_INTRO) sub = '벌점 ' + d.pot + '줄을 건 승부! 준비하세요';
+  else if (d.me.hp <= 0) sub = '쓰러졌어요! 팀원을 응원해요';
+  else sub = '베기는 돌진을 끊고 · 돌진은 방패를 깨고 · 방패는 베기를 막아요';
   if (el.duelSub.textContent !== sub) el.duelSub.textContent = sub;
-  el.duelBar.style.width = (res ? 0 : Math.max(0, Math.min(1, 1 - (t - T_INTRO) / T_CHOOSE)) * 100) + '%';
-  // 그림
+  const left = d.res ? 0 : Math.max(0, Math.min(1, 1 - (age - T_INTRO) / T_FIGHT));
+  el.duelBar.style.width = (left * 100) + '%';
+
   const c = cv;
-  c.clearRect(0, 0, W, H);
-  c.fillStyle = '#0a101c'; round(c, 0, 0, W, H, 12); c.fill();
-  c.fillStyle = '#1d2942'; c.fillRect(0, H - 22, W, 22);
-  c.fillStyle = '#2c3b5a'; for (let x = 0; x < W; x += 20) c.fillRect(x, H - 22, 19, 3);
-  const ml = res ? (flip ? res.mb : res.ma) : d.pick, mr = res ? (flip ? res.ma : res.mb) : 0;
-  const q = res ? Math.min(1, (now - d.showAt) / 420) : 0;
-  const winL = res && res.w === left, winR = res && res.w === right;
-  const lunge = res ? Math.sin(Math.min(1, q) * Math.PI / 2) : 0;
-  const fall = res ? Math.max(0, Math.min(1, (now - d.showAt - 380) / 700)) : 0;
-  const enter = Math.min(1, t / 600);
-  knight(c, knightOf(left), -40 + enter * 112 + (winL || (res && !res.w) ? lunge * 52 : 0), H - 22, 1, ml, winR ? fall : 0, now);
-  knight(c, knightOf(right), W + 40 - enter * 112 - (winR || (res && !res.w) ? lunge * 52 : 0), H - 22, -1, mr, winL ? fall : 0, now);
-  if (res && now - d.showAt > 300 && now - d.showAt < T_SHOW) {
-    c.fillStyle = '#ffc857'; c.font = '700 22px "Jua", "Noto Sans KR", sans-serif'; c.textAlign = 'center';
-    c.fillText(res.w ? '챙!' : '쨍!', W / 2, 40);
-    c.font = '700 13px "Noto Sans KR", sans-serif'; c.fillStyle = '#e9eef8';
-    c.fillText((MOVES[ml] || '멈칫') + '   vs   ' + (MOVES[mr] || '멈칫'), W / 2, 60);
-  }
+  c.save();
+  if (t - d.shake < 160) c.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
+  drawStage(c, t);
+  const list = [];
+  for (const [id, v] of d.views) list.push(Object.assign({}, v, { id, team: d.team ? v.side : 0, name: nameOf(id), fall: v.diedAt ? (t - v.diedAt) / 600 : 1 }));
+  if (d.me) list.push(Object.assign({}, d.me, { id: S.myPeer, team: d.team ? d.side : 0, me: true, fall: d.me.diedAt ? (t - d.me.diedAt) / 600 : 1 }));
+  list.sort((a, b) => (a.hp > 0) - (b.hp > 0) || (a.me ? 1 : 0) - (b.me ? 1 : 0));
+  for (const k of list) drawKnight(c, k, t, paintCell, COLORS);
+  drawFx(c, d.fx, t);
+  if (age < T_INTRO) banner(c, age < T_INTRO - 500 ? String(Math.ceil((T_INTRO - 500 - age) / 667)) : '싸워!', d.me ? '빛나는 ▼ 표시가 내 기사예요' : '기사들의 승부가 시작돼요');
+  else if (d.res) banner(c, d.res.w ? (d.side ? (d.side === d.res.w ? '승리!' : '패배') : 'K.O.') : '무승부', '', d.side && d.side !== d.res.w ? '#ff8a84' : '#ffc857');
+  c.restore();
 }
+
+const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'guard', KeyZ: 'slash', KeyX: 'lunge', KeyC: 'guard', Space: 'slash' };
 export function initDuelUi() {
-  Array.from(el.duelMoves.children).forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); hooks.duelChoose(Number(b.dataset.m)); }));
-  window.addEventListener('keydown', (e) => { if (S.duel && /^(Digit|Numpad)[123]$/.test(e.code)) { hooks.duelChoose(Number(e.code.slice(-1))); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  for (const b of el.duelPad.querySelectorAll('button[data-k]')) {
+    const k = b.dataset.k;
+    const up = () => { b.classList.remove('on'); press(k, false); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('on'); press(k, true); });
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  const onKey = (down) => (e) => {
+    const k = KEYS[e.code];
+    if (!k || !S.duel || !S.duel.me) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) press(k, down);
+  };
+  window.addEventListener('keydown', onKey(true), true);
+  window.addEventListener('keyup', onKey(false), true);
+  el.duelClose.addEventListener('click', () => { if (S.duel) { closed = S.duel.id; syncDuel(); } });
 }
 ui.syncDuel = syncDuel;

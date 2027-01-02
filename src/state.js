@@ -29,7 +29,7 @@ export const el = {
   rzoom: $('rzoom'), tray: $('tray'), fxbar: $('fxbar'), cntMode: $('cntMode'), slots: [0, 1, 2, 3, 4].map((i) => $('slot' + i)), btnAll: $('btnAll'), btnOverWatch: $('btnOverWatch'), picker: $('picker'),
   pauseSub: $('pauseSub'), btnResume: $('btnResume'), btnRestart: $('btnRestart'), btnPauseCfg: $('btnPauseCfg'), goal: $('goal'), goalLbl: $('goalLbl'), goalVal: $('goalVal'), pModes: $('pModes'), btnModes: $('btnModes'), modeBests: $('modeBests'), btnPauseQuit: $('btnPauseQuit'),
   teamBox: $('teamBox'), mpTeam: $('mpTeam'), mpSide: $('mpSide'), teamDesc: $('teamDesc'), rTeam: $('rTeam'), coopbar: $('coopbar'), btnSignal: $('btnSignal'),
-  duel: $('duel'), duelCv: $('duelCv'), duelSub: $('duelSub'), duelA: $('duelA'), duelB: $('duelB'), duelBar: $('duelBar'), duelMoves: $('duelMoves'),
+  duel: $('duel'), duelCv: $('duelCv'), duelSub: $('duelSub'), duelA: $('duelA'), duelB: $('duelB'), duelBar: $('duelBar'), duelPad: $('duelPad'), duelClose: $('duelClose'),
   mpBotMode: $('mpBotMode'), mpBotDiff: $('mpBotDiff'), descBot: $('descBot'), btnBotStart: $('btnBotStart'), btnBotCancel: $('btnBotCancel'),
   rkTabs: $('rkTabs'), rkNote: $('rkNote'), rkList: $('rkList'), rkMine: $('rkMine'), btnRankClose: $('btnRankClose'),
   cfBgm: $('cfBgm'), cfPadHold: $('cfPadHold'), cfMap: $('cfMap')

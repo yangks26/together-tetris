@@ -4,7 +4,7 @@
 // · /api/** (대기실 · 랭킹)는 절대 캐시하지 않고 항상 네트워크로 보낸다. 목록만 여기 남겨 둔다.
 // · CACHE_VERSION 은 빌드마다 올라가며, activate 때 이전 버전 캐시를 모두 지운다.
 // ASSETS / API_FILES 목록은 tests/build_manifest.py 가 src/**·api/** 를 훑어 자동으로 채운다(빠짐없이 포함 검증).
-const CACHE_VERSION = 'together-tetris-20270102-2224';
+const CACHE_VERSION = 'together-tetris-20270103-0028';
 
 // <assets:begin>
 // (tests/build_manifest.py 가 자동 생성 — src/**, api/** 를 빠짐없이 포함)
@@ -12,12 +12,12 @@ const ASSETS = [
   'index.html', 'sw.js', 'manifest.webmanifest', 'icon-192.png',
   'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon.ico',
   'og-image.png', 'version.json', './src/audio/bgm.js', './src/audio/sfx.js',
-  './src/bot/bot.js', './src/config.js', './src/game/board.js', './src/game/coop.js',
-  './src/game/duel.js', './src/game/engine.js', './src/game/items.js', './src/game/team.js',
-  './src/leaderboard.js', './src/main.js', './src/net/lobby.js', './src/net/relay.js',
-  './src/net/room.js', './src/state.js', './src/ui/canvas.js', './src/ui/duel.js',
-  './src/ui/fx.js', './src/ui/input.js', './src/ui/keys.js', './src/ui/panels.js',
-  './src/ui/rail.js'
+  './src/bot/bot.js', './src/config.js', './src/game/arena.js', './src/game/board.js',
+  './src/game/coop.js', './src/game/duel.js', './src/game/engine.js', './src/game/items.js',
+  './src/game/team.js', './src/leaderboard.js', './src/main.js', './src/net/lobby.js',
+  './src/net/relay.js', './src/net/room.js', './src/state.js', './src/ui/canvas.js',
+  './src/ui/duel.js', './src/ui/fx.js', './src/ui/input.js', './src/ui/keys.js',
+  './src/ui/knights.js', './src/ui/panels.js', './src/ui/rail.js'
 ];
 const API_FILES = [
   './api/_lib/lobby-store.js', './api/leaderboard.js', './api/lobby.js'

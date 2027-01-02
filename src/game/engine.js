@@ -30,7 +30,7 @@ export function beginRound(id, seed, mine, mode, meta) {
   if (isShare()) mode = 'classic';                                  // 합동보드는 아이템 없이
   S.G = newGame(S.co && !S.co.isCap ? (seed ^ 0x5f3759df) >>> 0 : seed, mode); S.G.variant = (S.nroom || S.botOn) ? 'classic' : S.variant; fillQueue(); S.prevDirty = true;
   el.cntMode.textContent = (inTeams() ? TM_NAMES[S.rm.tm] + ' · ' + (SIDE_NAMES[myTeam()] || '') + ' · ' : '') + (mode === 'item' ? '아이템전' : '기본전');
-  if (S.nroom) S.nroom.presence({ du: null, dp: null, co: null, sb: null, sg: null }).catch(() => {});
+  if (S.nroom) S.nroom.presence({ du: null, fp: null, co: null, sb: null, sg: null }).catch(() => {});
   S.state = 'countdown'; S.cdEnd = performance.now() + 3000; S.lastCnt = -1; S.paused = false;
   if (S.botOn && hooks.botBegin) hooks.botBegin(id, mode);
   ui.showPanel('count');
@@ -106,7 +106,7 @@ export function goRoom() {
   if (!S.nroom || S.state !== 'over') return;
   S.state = 'room'; S.myReady = false; S.G = null; S.prevDirty = true; S.paused = false;
   setupTeams(null);
-  S.nroom.presence({ rd: 0, g: null, it: null, du: null, dp: null, co: null, sb: null, sg: null }).catch(() => {});
+  S.nroom.presence({ rd: 0, g: null, it: null, du: null, fp: null, co: null, sb: null, sg: null }).catch(() => {});
   pushNow();
   ui.showPanel('room'); ui.refreshRoom(); ui.renderRail(); net.publishLobby(true);
 }
@@ -214,7 +214,7 @@ export function norm(p) {
     peer: p.peer, name: cleanName(d.n),
     b: typeof d.b === 'string' && (d.b.length === 10 * ROWS || d.b.length === 14 * ROWS) ? d.b : '',
     tn: d.tn === 1 || d.tn === 2 ? d.tn : 0, tm: cleanTm(d.tm),
-    du: d.du && typeof d.du === 'object' ? d.du : null, dp: d.dp && typeof d.dp === 'object' ? d.dp : null,
+    du: d.du && typeof d.du === 'object' ? d.du : null, fp: d.fp && typeof d.fp === 'object' ? d.fp : null,
     co: d.co && typeof d.co === 'object' ? d.co : null, sb: d.sb && typeof d.sb === 'object' ? d.sb : null, sg: d.sg && typeof d.sg === 'object' ? d.sg : null,
     s: num(d.s), l: num(d.l),
     st: d.st === 'play' ? 'play' : d.st === 'over' ? 'over' : 'idle',
@@ -229,6 +229,7 @@ export function norm(p) {
     tl: d.tl && typeof d.tl === 'object' ? d.tl : null, lr: typeof d.lr === 'string' ? d.lr.slice(0, 24) : ''
   };
 }
+let uiAt = 0;
 export function onPeers(ch) {
   const all = ch.peers.filter((p) => p.kind === 'viewer');
   const me = all.find((p) => p.sameTab);
@@ -255,6 +256,9 @@ export function onPeers(ch) {
     if (hh && hh.lr) S.tallied.add(hh.lr);
   }
   if (S.state === 'watch' && !watchTarget()) endWatch();
+  // 기사 대결 중에는 메시지가 아주 잦으므로 화면 새로 그리기는 가끔만 한다
+  if (S.duel && performance.now() - uiAt < 400) { handleStart(); handleCoop(); handleGarbage(); handleItems(); ui.handleFeed(); handleDuel(); checkWin(); tallyRound(); return; }
+  uiAt = performance.now();
   ui.renderRail(); ui.updateChip(); handleStart(); handleCoop(); handleGarbage(); handleItems(); ui.handleFeed(); handleDuel(); checkWin(); tallyRound(); ui.refreshRoom(); ui.renderPbar(); ui.renderOver(); net.publishLobby();
   net.chatPump('room', S.others.map((o) => ({ peer: o.peer, name: o.name, cl: o.cl })));
 }
