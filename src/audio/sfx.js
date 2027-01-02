@@ -1,5 +1,6 @@
 // 같이 테트리스 — Web Audio 효과음 · 진동
 import { S } from '../state.js';
+import { duelSound } from './duelsfx.js';
 
 let AC = null;
 
@@ -128,3 +129,10 @@ export function buzz(p) {
 ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
   try { window.addEventListener(ev, () => { ensureAudio(); }, { passive: true }); } catch (e) {}
 });
+
+// 기사 대결 효과음(설정의 효과음·음량을 따른다)
+export function duelSfx(name) {
+  if (!S.cfg.snd) return;
+  logSfx('duel:' + name);
+  duelSound(name, tone, noise);
+}

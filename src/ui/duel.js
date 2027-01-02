@@ -3,7 +3,7 @@ import { COLORS } from '../config.js';
 import { S, el, ui } from '../state.js';
 import { AW, AH } from '../game/arena.js';
 import { T_INTRO, T_FIGHT, press } from '../game/duel.js';
-import { drawKnight, drawStage, drawFx, banner } from './knights.js';
+import { drawScene } from './knights.js';
 import { paintCell, fit } from './canvas.js';
 
 const nameOf = (id) => (id === S.myPeer ? S.name : ((S.others.find((o) => o.peer === id) || {}).name || '친구'));
@@ -31,27 +31,44 @@ export function syncDuel() {
   else if (!d.me) sub = '구경 중 · 벌점 ' + d.pot + '줄이 걸렸어요';
   else if (age < T_INTRO) sub = '벌점 ' + d.pot + '줄을 건 승부! 준비하세요';
   else if (d.me.hp <= 0) sub = '쓰러졌어요! 팀원을 응원해요';
-  else sub = '베기는 돌진을 끊고 · 돌진은 방패를 깨고 · 방패는 베기를 막아요';
+  else if (d.me.gauge >= 100) sub = '필살기 준비 완료! 상대가 점프하면 빗나가요';
+  else sub = TIPS[Math.floor((age - T_INTRO) / 4200) % TIPS.length];
   if (el.duelSub.textContent !== sub) el.duelSub.textContent = sub;
   const left = d.res ? 0 : Math.max(0, Math.min(1, 1 - (age - T_INTRO) / T_FIGHT));
   el.duelBar.style.width = (left * 100) + '%';
+  if (d.me) {                                          // 필살기 버튼: 차오르는 게이지
+    el.duelUlt.style.setProperty('--g', Math.round(d.me.gauge) + '%');
+    el.duelUlt.classList.toggle('ready', d.me.gauge >= 100 && d.me.hp > 0);
+  }
 
-  const c = cv;
-  c.save();
-  if (t - d.shake < 160) c.translate((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
-  drawStage(c, t);
-  const list = [];
-  for (const [id, v] of d.views) list.push(Object.assign({}, v, { id, team: d.team ? v.side : 0, name: nameOf(id), fall: v.diedAt ? (t - v.diedAt) / 600 : 1 }));
-  if (d.me) list.push(Object.assign({}, d.me, { id: S.myPeer, team: d.team ? d.side : 0, me: true, fall: d.me.diedAt ? (t - d.me.diedAt) / 600 : 1 }));
+  const list = [], sum = [null, { hp: 0, max: 0 }, { hp: 0, max: 0 }];
+  const add = (f, side, id, extra) => {
+    sum[side].hp += f.hp; sum[side].max += f.max;
+    list.push(Object.assign({}, f, { id, team: d.team ? side : 0, fall: f.diedAt ? (t - f.diedAt) / 750 : 1 }, extra));
+  };
+  for (const [id, v] of d.views) add(v, v.side, id, { name: nameOf(id) });
+  if (d.me) add(d.me, d.side, S.myPeer, { me: true, full: d.me.gauge >= 100 });
   list.sort((a, b) => (a.hp > 0) - (b.hp > 0) || (a.me ? 1 : 0) - (b.me ? 1 : 0));
-  for (const k of list) drawKnight(c, k, t, paintCell, COLORS);
-  drawFx(c, d.fx, t);
-  if (age < T_INTRO) banner(c, age < T_INTRO - 500 ? String(Math.ceil((T_INTRO - 500 - age) / 667)) : '싸워!', d.me ? '빛나는 ▼ 표시가 내 기사예요' : '기사들의 승부가 시작돼요');
-  else if (d.res) banner(c, d.res.w ? (d.side ? (d.side === d.res.w ? '승리!' : '패배') : 'K.O.') : '무승부', '', d.side && d.side !== d.res.w ? '#ff8a84' : '#ffc857');
-  c.restore();
+  const side = (n, ids) => ({ hp: sum[n].hp, max: sum[n].max || 1, name: ids.map(nameOf).join('·'), color: n === 1 ? '#4f8dff' : '#ff6b64' });
+  let banner = null;
+  if (age < T_INTRO) banner = { text: age < T_INTRO - 500 ? String(Math.ceil((T_INTRO - 500 - age) / 667)) : '싸워!', sub: d.me ? '▼ 표시가 내 기사예요' : '기사들의 승부가 시작돼요' };
+  else if (d.res && t - d.showAt > (d.ko && t - d.ko.t < 1500 ? 900 : 0)) banner = { text: d.res.w ? (d.side ? (d.side === d.res.w ? '승리!' : '패배') : 'K.O.!') : '무승부', color: d.side && d.res.w && d.side !== d.res.w ? '#ff8a84' : '#ffc857' };
+  drawScene(cv, {
+    now: t, list, fx: d.fx, mem: d.mem, ko: d.ko, banner, paint: paintCell, colors: COLORS,
+    sides: [side(1, d.A), side(2, d.B)],
+    secs: d.res ? 0 : Math.max(0, Math.min(T_FIGHT / 1000, Math.ceil((T_INTRO + T_FIGHT - age) / 1000))),
+    danger: !!d.me && !d.res && d.me.hp > 0 && d.me.hp <= d.me.max * 0.3
+  });
 }
 
-const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'guard', KeyZ: 'slash', KeyX: 'lunge', KeyC: 'guard', Space: 'slash' };
+const TIPS = [
+  '상대가 휘두르거나 빈틈일 때 때리면 크리티컬!',
+  '맞기 직전에 방패를 올리면 튕겨내요',
+  '베기를 연타하면 3연속, 마지막이 제일 세요',
+  '때리고 맞으면 필살기 게이지가 차요',
+  '돌진은 방패를 깨고, 등 뒤 공격은 크리티컬!'
+];
+const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'guard', KeyZ: 'slash', KeyX: 'lunge', KeyC: 'guard', Space: 'slash', KeyV: 'ult' };
 export function initDuelUi() {
   for (const b of el.duelPad.querySelectorAll('button[data-k]')) {
     const k = b.dataset.k;

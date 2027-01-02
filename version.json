@@ -1,6 +1,6 @@
 {
- "v": "20270103-0028",
- "built": "2027-01-02T15:28:14Z",
+ "v": "20270103-0055",
+ "built": "2027-01-02T15:55:02Z",
  "files": [
   "index.html",
   "sw.js",
@@ -17,6 +17,7 @@
   "api/lobby.js",
   "package.json",
   "src/audio/bgm.js",
+  "src/audio/duelsfx.js",
   "src/audio/sfx.js",
   "src/bot/bot.js",
   "src/config.js",

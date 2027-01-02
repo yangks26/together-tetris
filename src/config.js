@@ -10,7 +10,7 @@ export const WELL = tok('--well'), GRID = tok('--grid'), ACCENT = tok('--accent'
 export const dpr = Math.min(window.devicePixelRatio || 1, 3);
 
 // 빌드 버전 — version.json 의 v 와 같아야 새 버전 알림이 동작한다 (tests/build_manifest.py 가 맞춘다)
-export const BUILD = '20270103-0028';
+export const BUILD = '20270103-0055';
 
 // ---------- storage helpers ----------
 export const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };

@@ -1,10 +1,11 @@
 // 같이 테트리스 — 기사 난투: 큰 공격끼리 맞붙으면 판이 멈추고 기사를 직접 조종해 싸운다. 진 편이 벌점 줄을 받는다.
 // 개인전은 1:1, 팀전·합동보드는 살아 있는 팀원 모두가 참가한다. 나머지는 같은 화면으로 구경한다.
-// 통신: 대결을 건 쪽이 심판 presence.du = { id, r, A, B, pot, res }, 참가자는 presence.fp = { id, x, y, d, h, a, n, bk, q }.
+// 통신: 대결을 건 쪽이 심판 presence.du = { id, r, A, B, pot, res }, 참가자는 presence.fp = { id, x, y, d, h, a, n, c, g, o, t, ev, q }.
+// ev 는 "내가 맞은 일" 목록 [{ s, f(때린 사람), k, d, w }] — 때린 쪽은 이걸 보고 튕겨나거나 필살기 게이지를 채운다.
 import { S, el as dom, ui, hooks } from '../state.js';
-import { sfx, buzz } from '../audio/sfx.js';
+import { sfx, buzz, duelSfx } from '../audio/sfx.js';
 import { inTeams, isEnemy, isMate, isShare, teamOf, captainOf } from './team.js';
-import { ACT, LUNGE, T_INTRO, T_FIGHT, T_SHOW, makeFighter, step, separate, phase, reaches, takeHit, recoil, hpFor } from './arena.js';
+import { ACT, LUNGE, STOP, T_INTRO, T_FIGHT, T_SHOW, makeFighter, step, separate, phase, reaches, takeHit, landed, hpFor } from './arena.js';
 
 export { T_INTRO, T_FIGHT, T_SHOW };
 const T_RESUME = 1200, COOLDOWN = 30000, MIN_OFFSET = 2, SIDE_MAX = 4;
@@ -24,12 +25,13 @@ function begin(du, ref) {
   S.duelSeen.add(du.id);
   const A = du.A, B = du.B, t = now();
   const d = { id: du.id, A, B, pot: du.pot, ref, t0: t, last: t, team: inTeams(), me: null, side: 0, views: new Map(), fx: [], res: null, showAt: 0,
-    input: { left: false, right: false, guard: false, jump: false, slash: false, lunge: false }, bk: null, recoiled: 0, sentSig: '', sentAt: 0, q: 0, shake: 0 };
+    input: { left: false, right: false, guard: false, jump: false, slash: false, lunge: false, ult: false }, ev: [], evSeq: 0, sentSig: '', sentAt: 0, q: 0,
+    stop: 0, fought: 0, ko: null, mem: {}, heart: 0, ready: false };
   [A, B].forEach((list, s) => list.forEach((id, i) => {
     const hp = hpFor(list.length, (s ? A : B).length);
     const f = makeFighter(s + 1, i, hp);
     if (id === S.myPeer) { d.me = f; d.side = s + 1; }
-    else d.views.set(id, Object.assign(f, { side: s + 1, tx: f.x, ty: 0, msg: null, heard: t, hitN: 0, gone: false }));
+    else d.views.set(id, Object.assign(f, { side: s + 1, tx: f.x, ty: 0, msg: null, heard: t, hitN: 0, evS: 0, full: false, gone: false }));
   }));
   S.duel = d;
   sfx('garb'); buzz([40, 60, 40, 60, 90]);
@@ -81,7 +83,18 @@ export function press(key, down) {
 }
 
 const num = (v, lo, hi, dflt) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : dflt);
-function fx(d, kind, f) { d.fx.push({ kind, x: f.x, y: f.y, t0: now() }); if (d.fx.length > 12) d.fx.shift(); d.shake = now(); }
+const KINDS = ['hit', 'crit', 'block', 'parry', 'break', 'ult'], WHY = ['', '빈틈', '카운터', '뒤치기'];
+// 타격 연출·소리·멈칫. victim: 맞은 기사, id: 그 사람, mine: 내가 때렸거나 맞았다
+function impact(d, res, victim, mine) {
+  const t = now();
+  d.fx.push({ k: res.k, d: res.d, w: res.w, x: victim.x, y: victim.y, t0: t, tone: d.team ? (victim.side === 1 ? 6 : 5) : 1 });
+  if (d.fx.length > 14) d.fx.shift();
+  duelSfx(res.k);
+  if (mine) { d.stop = Math.max(d.stop, t + STOP[res.k]); buzz(res.k === 'crit' || res.k === 'ult' || res.k === 'break' ? [60, 30, 90] : res.k === 'block' ? 20 : 45); }
+}
+function died(d, f) { f.diedAt = now(); d.ko = { t: f.diedAt, x: f.x }; duelSfx('ko'); }
+// 공격을 시작하는 소리
+function swingSound(f) { duelSfx(f.act === ACT.SLASH ? (f.c === 3 ? 'swing3' : 'swing') : f.act === ACT.LUNGE ? 'dash' : 'charge'); }
 
 // 다른 참가자가 보낸 상태를 반영한다
 function readViews(d, t) {
@@ -92,15 +105,24 @@ function readViews(d, t) {
     if (!m || m === v.msg || m.id !== d.id) continue;
     v.msg = m; v.heard = t;
     v.tx = num(m.x, 0, 360, v.tx); v.ty = num(m.y, 0, 200, 0); v.dir = m.d === -1 ? -1 : 1;
-    const hp = num(m.h, 0, v.max, v.hp);
-    if (hp < v.hp) { fx(d, 'hit', v); if (hp === 0) v.diedAt = t; sfx('hit'); }
-    v.hp = hp;
-    const a = m.a | 0, n = m.n | 0;
-    if (n > v.n && (a === ACT.SLASH || a === ACT.LUNGE)) { v.act = a; v.t = 0; v.n = n; }
-    else if (a === ACT.HURT) { if (v.act !== a) { v.act = a; v.t = 0; } }
-    else if (a === ACT.GUARD) { v.act = a; v.t = 0; }
+    v.full = m.g >= 100; v.open = m.o ? 1 : 0;
+    const a = m.a | 0, n = m.n | 0, c = num(m.c, 0, 3, 0) | 0;
+    if (n > v.n && (a === ACT.SLASH || a === ACT.LUNGE || a === ACT.ULT)) { v.act = a; v.c = c; v.t = 0; v.n = n; swingSound(v); }
+    else if (a === ACT.HURT) { if (v.act !== a) { v.act = a; v.t = 0; v.c = 0; } }
+    else if (a === ACT.GUARD) { if (v.act !== a) { v.act = a; v.t = 0; v.gt = 0; } }
     else if (v.act === ACT.GUARD || v.act === ACT.HURT) { v.act = ACT.IDLE; v.t = 0; }
-    if (d.me && Array.isArray(m.bk) && m.bk[0] === S.myPeer && m.bk[1] === d.me.n && d.recoiled !== d.me.n) { d.recoiled = d.me.n; recoil(d.me); fx(d, 'block', v); sfx('shield'); }
+    // 이 사람이 맞은 일
+    if (Array.isArray(m.ev)) for (const e of m.ev.slice(-4)) {
+      if (!e || !(e.s > v.evS) || KINDS.indexOf(e.k) < 0) continue;
+      v.evS = e.s;
+      const res = { k: e.k, d: num(e.d, 0, 99, 0) | 0, w: WHY.indexOf(e.w) >= 0 ? e.w : '' };
+      const mine = e.f === S.myPeer && !!d.me;
+      impact(d, res, v, mine);
+      if (mine) landed(d.me, res);
+    }
+    const hp = num(m.h, 0, v.max, v.hp);
+    if (hp === 0 && v.hp > 0) died(d, v);
+    v.hp = hp;
   }
 }
 function moveViews(d, dt) {
@@ -110,28 +132,55 @@ function moveViews(d, dt) {
     v.walk = Math.abs(dx) > 1.5 ? 1 : 0;
     v.x += dx * k; v.y += (v.ty - v.y) * k;
     if (v.act === ACT.LUNGE && phase(v.act, v.t) === 'on') {        // 돌진은 늦게 오는 위치를 기다리지 않고 앞으로 보여 준다
-      v.x = Math.max(16, Math.min(344, v.x + v.dir * LUNGE.speed * dt / 1000));
+      v.x = Math.max(18, Math.min(342, v.x + v.dir * LUNGE.speed * dt / 1000));
       if ((v.tx - v.x) * v.dir < 0) v.tx = v.x;
     }
-    if (v.act === ACT.SLASH || v.act === ACT.LUNGE) { v.t += dt; if (!phase(v.act, v.t)) { v.act = ACT.IDLE; v.t = 0; } }
+    if (v.act === ACT.GUARD) v.gt += dt;
+    if (v.act === ACT.HURT) v.t += dt;
+    if (v.act === ACT.SLASH || v.act === ACT.LUNGE || v.act === ACT.ULT) { v.t += dt; if (!phase(v.act, v.t, v.c)) { v.act = ACT.IDLE; v.t = 0; } }
   }
 }
 function publish(d, t) {
   const f = d.me;
-  const msg = { id: d.id, x: Math.round(f.x), y: Math.round(f.y), d: f.dir, h: f.hp, a: f.act, n: f.n, bk: d.bk };
-  const sig = JSON.stringify(msg), urgent = f.act + ':' + f.n + ':' + f.hp + ':' + (d.bk ? d.bk[1] : '') !== d.urgent;
-  if (!urgent && t - d.sentAt < (sig === d.sentSig ? BEAT_MS : SEND_MS)) return;
-  d.sentSig = sig; d.sentAt = t; d.urgent = f.act + ':' + f.n + ':' + f.hp + ':' + (d.bk ? d.bk[1] : '');
-  msg.q = ++d.q;
+  const msg = { id: d.id, x: Math.round(f.x), y: Math.round(f.y), d: f.dir, h: f.hp, a: f.act, n: f.n, c: f.c, g: f.gauge >= 100 ? 100 : 0, o: f.open > 0 ? 1 : 0, ev: d.ev };
+  const key = f.act + ':' + f.n + ':' + f.hp + ':' + d.evSeq + ':' + msg.o;
+  const sig = JSON.stringify(msg);
+  if (key === d.urgent && t - d.sentAt < (sig === d.sentSig ? BEAT_MS : SEND_MS)) return;
+  d.sentSig = sig; d.sentAt = t; d.urgent = key;
+  msg.q = ++d.q; msg.ev = d.ev.slice();
   if (S.nroom) S.nroom.presence({ fp: msg }).catch(() => {});
+}
+// 내 기사를 한 걸음 움직이고, 상대 공격에 맞았는지 본다
+function play(d, t, dt) {
+  const f = d.me, hp = f.hp, n = f.n;
+  let near = null;
+  for (const v of d.views.values()) if (v.side !== d.side && v.hp > 0 && (!near || Math.abs(v.x - f.x) < Math.abs(near.x - f.x))) near = v;
+  d.input.face = near ? (near.x >= f.x ? 1 : -1) : 0;
+  step(f, d.input, dt);
+  separate(f, d.views.values(), dt);
+  if (f.n !== n) swingSound(f);
+  for (const [id, v] of d.views) {
+    if (v.side === d.side || v.hp <= 0 || v.hitN === v.n || !reaches(v, f)) continue;
+    const res = takeHit(f, v);
+    if (!res) continue;
+    v.hitN = v.n;
+    d.ev.push({ s: ++d.evSeq, f: id, k: res.k, d: res.d, w: res.w });
+    if (d.ev.length > 4) d.ev.shift();
+    impact(d, res, f, true);
+  }
+  if (hp > 0 && f.hp === 0) died(d, f);
+  const full = f.gauge >= 100;
+  if (full && !d.ready) duelSfx('ready');
+  d.ready = full;
+  if (f.hp > 0 && f.hp <= f.max * 0.3 && t - d.heart > 950) { d.heart = t; duelSfx('heart'); }
 }
 
 function showResult(res) {
   const d = S.duel;
   const w = res.w === 1 || res.w === 2 ? res.w : 0;
-  d.res = { w }; d.showAt = now();
+  d.res = { w }; d.showAt = now(); d.stop = 0;
   // 심판이 본 남은 체력에 맞춘다
-  if (res.hp && typeof res.hp === 'object') for (const [id, v] of d.views) if (res.hp[id] === 0 && v.hp > 0) { v.hp = 0; v.diedAt = now(); }
+  if (res.hp && typeof res.hp === 'object') for (const [id, v] of d.views) if (res.hp[id] === 0 && v.hp > 0) { v.hp = 0; died(d, v); }
   d.input.left = d.input.right = d.input.guard = false;
   if (dom.duelPad) dom.duelPad.querySelectorAll('button.on').forEach((b) => b.classList.remove('on'));
   sfx(w ? (d.side === w ? 'win' : 'hit') : 'shield'); buzz([60, 40, 90]);
@@ -181,25 +230,9 @@ export function duelTick() {
   const t = now(), el = t - d.t0;
   const dt = Math.min(100, t - d.last); d.last = t;
   readViews(d, t);
-  moveViews(d, dt);
-  if (d.me && el >= T_INTRO && !d.res) {
-    const hp = d.me.hp;
-    let near = null;
-    for (const v of d.views.values()) if (v.side !== d.side && v.hp > 0 && (!near || Math.abs(v.x - d.me.x) < Math.abs(near.x - d.me.x))) near = v;
-    d.input.face = near ? (near.x >= d.me.x ? 1 : -1) : 0;
-    step(d.me, d.input, dt);
-    separate(d.me, d.views.values(), dt);
-    // 맞았는지는 맞는 쪽(나)이 판정한다
-    for (const [id, v] of d.views) {
-      if (v.side === d.side || v.hp <= 0 || v.hitN === v.n || !reaches(v, d.me)) continue;
-      const r = takeHit(d.me, v);
-      if (!r) continue;
-      v.hitN = v.n;
-      if (r === 'block') { d.bk = [id, v.n]; sfx('shield'); buzz(30); } else { sfx('hit'); buzz([40, 30, 60]); }
-      fx(d, r, d.me);
-    }
-    if (hp > 0 && d.me.hp === 0) d.me.diedAt = t;
-  }
+  const held = t < d.stop;                             // 큰 타격 순간에는 잠깐 멈칫
+  if (!held) moveViews(d, dt);
+  if (d.me && el >= T_INTRO && !d.res && !held) play(d, t, dt);
   if (d.me && !document.hidden) publish(d, t);        // 화면을 끈 사람은 소식이 끊겨 쓰러진 것으로 친다
   if (!d.res) {
     if (d.ref && el > T_INTRO) judge(d, el);
