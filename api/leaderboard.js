@@ -2,7 +2,7 @@
 /* 같이 테트리스 — 전체 랭킹 API (온라인 전적)
  *
  *   GET  /api/leaderboard?uid=<uid>
- *        → { ok, now, rev, solo:[{rank,n,s,l,m,me}], multi:[{rank,n,w,s,me}], me:{ solo:{s,l,rank}|null, multi:{w,s,rank}|null } }
+ *        → { ok, now, rev, solo:[{rank,n,s,l,m,me}], multi:[{rank,n,w,s,me}], me:{ solo:{s,l,rank,m}|null, multi:{w,s,rank}|null } }
  *        저장하지 않는다(2초 인프로세스 캐시로 Redis GET 횟수 절감).
  *
  *   POST /api/leaderboard  { uid, n, kind:'solo'|'multi', score, lines, mode, win }
@@ -59,7 +59,7 @@ function view(d, uid, now) {
   const me = { solo: null, multi: null };
   if (uid) {
     const si = d.solo.findIndex((e) => e.u === uid);
-    if (si >= 0) me.solo = { s: d.solo[si].s | 0, l: d.solo[si].l | 0, rank: si + 1 };
+    if (si >= 0) me.solo = { s: d.solo[si].s | 0, l: d.solo[si].l | 0, rank: si + 1, m: d.solo[si].m === 'item' ? 'item' : 'classic' };
     const mi = d.multi.findIndex((e) => e.u === uid);
     if (mi >= 0) me.multi = { w: d.multi[mi].w | 0, s: d.multi[mi].s | 0, rank: mi + 1 };
   }

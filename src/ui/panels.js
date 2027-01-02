@@ -86,7 +86,7 @@ export function showPanel(which) {
   // full-screen layers: lobby (menu + its dialogs) and waiting room (room + room settings). Others stay as centered modals.
   const back = S.cfgBack;
   const roomish = which === 'room' || which === 'set' || (which === 'cfg' && back === 'room');
-  const menush = which === 'menu' || which === 'create' || which === 'pw' || which === 'bot' || which === 'modes' || which === 'rank' || (which === 'cfg' && back === 'menu');
+  const menush = which === 'menu' || which === 'create' || which === 'pw' || which === 'bot' || which === 'modes' || which === 'rank' || which === 'info' || (which === 'cfg' && back === 'menu');
   const full = roomish || menush;
   el.ov.hidden = which === null;
   el.pMenu.hidden = which !== 'menu';
@@ -97,6 +97,7 @@ export function showPanel(which) {
   el.pCfg.hidden = which !== 'cfg';
   el.pBot.hidden = which !== 'bot';
   el.pModes.hidden = which !== 'modes';
+  if (el.pInfo) el.pInfo.hidden = which !== 'info';
   disarm();
   el.pPause.hidden = which !== 'pause';
   el.pRank.hidden = which !== 'rank';
@@ -364,10 +365,78 @@ export function syncItems() {
 }
 export function syncMode() {
   ['mpCreate', 'mpOver'].forEach((id) => Array.from($(id).children).forEach((b) => b.classList.toggle('on', b.dataset.mode === S.selMode)));
+  if (el.mSeg) Array.from(el.mSeg.children).forEach((b) => b.classList.toggle('on', b.dataset.mode === S.selMode));
   const dr = $('descRoom'), dd = $('descOver');
   if (dr) dr.textContent = MODE_DESC[S.selMode];
   if (el.descCreate) el.descCreate.textContent = MODE_DESC[S.selMode];
   if (dd) dd.textContent = MODE_DESC[S.selMode];
+  if (ui.syncRankMode) ui.syncRankMode(S.selMode);
+}
+function setMode(mode) {
+  S.selMode = mode === 'item' ? 'item' : 'classic';
+  lsSet('tt-mode', S.selMode); syncMode();
+  if (S.nroom && S.iAmHost) { S.nroom.presence({ md: S.selMode }).catch(() => {}); net.publishLobby(); refreshRoom(); }
+}
+
+// ---------- create-room code preview (방 만들기 안의 새 코드) ----------
+function refreshCreateCode(newOne) {
+  if (newOne || !S.createCode) S.createCode = rndCode(5);
+  if (el.newCode) el.newCode.textContent = S.createCode;
+}
+
+// ---------- mobile 3-tab lobby shell: 데스크톱 대시보드 ↔ 모바일 3탭에 같은 요소를 옮겨 끼운다 ----------
+let lobbyWide = null;
+function layoutLobbyShell(force) {
+  if (!el.pMenu) return;
+  const wide = typeof force === 'boolean' ? force : !!(ui.isWide && ui.isWide());
+  if (wide === lobbyWide) return;
+  lobbyWide = wide;
+  const q = (id) => document.getElementById(id);
+  const lme = el.pMenu.querySelector('.lme');
+  const ltabs = el.pMenu.querySelector('.ltabs');
+  const lbody = el.pMenu.querySelector('.lbody');
+  const lcode = el.pMenu.querySelector('.lcode');
+  const lfoot = q('lfootBox');
+  const rankCard = q('mrankIn');
+  if (el.code) el.code.placeholder = wide ? '방 코드' : '방 코드 입력 (예: 4mwh)';
+  if (wide) {
+    if (q('lmeHost')) q('lmeHost').appendChild(lme);
+    const acts = q('lactsBox');
+    if (acts) [el.btnCreate, el.btnQuick, el.btnSolo, el.btnSoloItem, el.btnModes, el.btnBot, el.btnRank].forEach((b) => acts.appendChild(b));
+    if (q('ltabsHost')) q('ltabsHost').appendChild(ltabs);
+    const side = q('lsideRest');
+    if (side) {
+      side.appendChild(lcode);
+      lfoot.className = 'lfoot'; side.appendChild(lfoot);
+      side.appendChild(el.btnInfo); side.appendChild(el.err);
+    }
+    if (!el.pRank.hidden) { const host = q('rkHost'); if (host && rankCard && rankCard.parentNode !== host) host.appendChild(rankCard); }
+  } else {
+    if (!el.pRank.hidden) showPanel('menu');
+    if (q('mHomeTop')) q('mHomeTop').appendChild(lme);
+    const hm = q('mHomeMain');
+    if (hm) [el.btnSolo, el.btnBot, el.btnModes].forEach((b) => hm.appendChild(b));
+    const mt = q('mMultiTop');
+    if (mt) mt.append(el.btnCreate, el.btnQuick);
+    const park = q('mPark');
+    if (park) park.append(el.btnSoloItem, el.btnRank, el.btnInfo);
+    if (q('mMultiTabs')) q('mMultiTabs').appendChild(ltabs);
+    if (q('mMultiCode')) q('mMultiCode').appendChild(lcode);
+    if (q('mMultiErr')) q('mMultiErr').appendChild(el.err);
+    if (q('mMultiBody')) q('mMultiBody').appendChild(lbody);
+    lfoot.className = 'mutil';
+    if (q('mHomeUtil')) q('mHomeUtil').appendChild(lfoot);
+    const rp = q('mRankPane') || el.pMenu.querySelector('.mrank');
+    if (rp && rankCard && rankCard.parentNode !== rp) rp.insertBefore(rankCard, rp.firstChild);
+  }
+}
+function setMtab(tab) {
+  tab = tab === 'multi' || tab === 'rank' ? tab : 'home';
+  S.mtab = tab;
+  if (el.pMenu) el.pMenu.dataset.mtab = tab;
+  for (const b of (el.mTabs || [])) { const on = b.dataset.mtab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+  if (tab === 'rank') { if (ui.showRank) ui.showRank(true); }
+  else if (tab === 'multi') { try { net.setLobbyTab(S.lobbyTab); } catch (e) {} }
 }
 function fillGuide(ul) {
   for (let i = 1; i < ITEMS.length; i++) {
@@ -452,7 +521,7 @@ function setupPwa() {
     el.btnFs.setAttribute('aria-label', fs ? '전체 화면 끄기' : '전체 화면');
     // beforeinstallprompt 가 없어도(카톡 인앱·iOS 등) 모바일에서는 '앱으로 설치' 버튼을 항상 보여 주고, 누르면 홈 화면 추가 방법을 연다
     el.btnInstall.hidden = inStandalone || !(deferred || isMobile);
-    el.btnInstall.textContent = isKakao ? '📲 ' + (isIOS ? 'Safari' : 'Chrome') + '에서 열고 앱 설치하기' : (deferred ? '앱으로 설치 (주소창 없이 전체 화면)' : '📲 앱으로 설치 (홈 화면에 추가)');
+    el.btnInstall.textContent = isKakao ? '📲 ' + (isIOS ? 'Safari' : 'Chrome') + '에서 열기' : '📲 앱으로 설치';
     el.a2hs.hidden = inStandalone || !(isIOS || inApp || (isAndroid && !deferred));
     if (!el.a2hs.hidden) ensureSteps();
   }
@@ -510,7 +579,8 @@ function setupPwa() {
 // ---------- wiring ----------
 export function initPanels() {
   el.nick.value = S.name;
-  el.code.value = cleanCode(lsGet('tt-code')) || rndCode();
+  el.code.value = cleanCode(lsGet('tt-code')) || '';
+  refreshCreateCode(true);
   if (ui.updateBest) ui.updateBest();
   fillGuide($('guideRoom'));
   try {
@@ -519,10 +589,12 @@ export function initPanels() {
     setInterval(checkUpdate, 5 * 60 * 1000);
   } catch (e) {}
 
-  ['mpCreate', 'mpOver'].forEach((id) => Array.from($(id).children).forEach((b) => b.addEventListener('click', () => {
-    S.selMode = b.dataset.mode === 'item' ? 'item' : 'classic'; lsSet('tt-mode', S.selMode); syncMode();
-    if (S.nroom && S.iAmHost) { S.nroom.presence({ md: S.selMode }).catch(() => {}); net.publishLobby(); refreshRoom(); }
-  })));
+  ['mpCreate', 'mpOver'].forEach((id) => Array.from($(id).children).forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode))));
+  if (el.mSeg) Array.from(el.mSeg.children).forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.mode); try { sfx('pop'); } catch (e) {} }));
+  for (const b of (el.mTabs || [])) b.addEventListener('click', () => setMtab(b.dataset.mtab));
+  if (el.connLine) el.connLine.addEventListener('click', () => showPanel('info'));
+  if (el.btnInfo) el.btnInfo.addEventListener('click', () => showPanel('info'));
+  if (el.btnInfoClose) el.btnInfoClose.addEventListener('click', () => showPanel('menu'));
   Array.from($('mpMap').children).forEach((b) => b.addEventListener('click', () => { S.createMap = Number(b.dataset.map); lsSet('tt-map', String(S.createMap)); syncMap(); }));
   function syncMap() { Array.from($('mpMap').children).forEach((b) => b.classList.toggle('on', Number(b.dataset.map) === S.createMap)); }
   syncMap();
@@ -545,7 +617,7 @@ export function initPanels() {
   el.btnCreate.addEventListener('click', () => {
     readName(); setErr('');
     el.rTitle.value = S.name + '의 방'; el.rPw.value = ''; el.errCreate.textContent = '';
-    syncMode(); showPanel('create');
+    refreshCreateCode(true); syncMode(); showPanel('create');
   });
   el.btnMake.addEventListener('click', () => { if (!S.joining) net.createRoom(); });
   el.btnMakeCancel.addEventListener('click', () => { showPanel('menu'); });
@@ -562,7 +634,7 @@ export function initPanels() {
   el.btnAll.addEventListener('pointerdown', (e) => { e.preventDefault(); fireAll(); });
   syncMode();
   el.code.addEventListener('input', () => { el.code.value = cleanCode(el.code.value); });
-  el.btnNewCode.addEventListener('click', () => { el.code.value = rndCode(); });
+  el.btnNewCode.addEventListener('click', () => { refreshCreateCode(true); });
   el.btnJoin.addEventListener('click', () => {
     readName();
     const code = cleanCode(el.code.value);
@@ -572,7 +644,7 @@ export function initPanels() {
       if (err) setErr(err === 'pw' ? '비밀번호가 필요한 방이에요. 대기실 목록에서 들어와 주세요.' : game.ENTER_MSG[err]);
     });
   });
-  el.btnSolo.addEventListener('click', () => { readName(); setErr(''); game.startSolo('classic'); });
+  el.btnSolo.addEventListener('click', () => { readName(); setErr(''); game.startSolo((ui.isWide && ui.isWide()) ? 'classic' : S.selMode); });
   el.btnSoloItem.addEventListener('click', () => { readName(); setErr(''); game.startSolo('item'); });
   // ---- AI 봇 대전 ----
   el.btnBot.addEventListener('click', () => { readName(); setErr(''); syncBotPanel(); showPanel('bot'); });
@@ -653,6 +725,10 @@ export function initPanels() {
   });
   Array.from(el.pModes.querySelectorAll('[data-variant]')).forEach((b) => b.addEventListener('click', () => game.startSolo('classic', b.dataset.variant)));
   $('btnModesClose').addEventListener('click', () => showPanel('menu'));
+  // ---- 로비 레이아웃(모바일 3탭 ↔ PC 대시보드) ----
+  layoutLobbyShell();
+  if (ui.wideMQ && ui.wideMQ.addEventListener) ui.wideMQ.addEventListener('change', () => layoutLobbyShell());
+  setMtab(S.mtab);
   // ---- 전체 화면 / 앱 설치 ----
   setupPwa();
   el.btnExit.addEventListener('click', () => {
@@ -672,3 +748,5 @@ ui.showPanel = showPanel; ui.updateChip = updateChip; ui.refreshRoom = refreshRo
 ui.openSettings = openSettings; ui.usePicker = usePicker; ui.syncItems = syncItems; ui.syncMode = syncMode;
 ui.setErr = setErr; ui.rndCode = rndCode; ui.applyCfg = applyCfg;
 ui.shareGame = shareGame;
+ui.setMtab = setMtab; ui.layoutLobbyShell = layoutLobbyShell;
+ui.getCreateCode = () => S.createCode; ui.regenCreateCode = () => refreshCreateCode(true);

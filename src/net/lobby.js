@@ -152,6 +152,10 @@ export function setLobbyStat() {
   el.lobbyStat.textContent = !S.roomNS ? '온라인 연결 도구를 불러오지 못했어요.'
     : S.lobbyUp ? '지금 ' + S.lobbyOnline + '명이 대기실에 있어요'
     : S.lobbyFails > 1 ? '대기실에 연결하지 못했어요. 다시 시도하는 중…' : '대기실에 연결하는 중…';
+  if (el.connText) el.connText.textContent = !S.roomNS ? '온라인 연결 도구를 불러오지 못했어요'
+    : S.lobbyUp ? '온라인 대기실 연결됨'
+    : S.lobbyFails > 1 ? '대기실에 다시 연결하는 중…' : '온라인 대기실 연결 중…';
+  if (el.connDot) el.connDot.className = 'dot-on' + (S.lobbyUp ? '' : ' off');
   const blocked = !S.roomNS || S.joining;
   el.btnCreate.disabled = blocked;
   if (el.btnQuick) el.btnQuick.disabled = blocked;
@@ -337,8 +341,11 @@ async function createRoom() {
   const title = cleanTitle(el.rTitle.value) || (S.name + '의 방');
   const pw = el.rPw.value.trim().slice(0, 8);
   let err = 'exists';
-  for (let i = 0; i < 4 && err === 'exists'; i++) err = await net.enterRoom(ui.rndCode(5), { mode: 'create', title, pw, max: S.createMax, map: S.createMap, k: ui.rndCode(10) });
-  if (err) el.errCreate.textContent = ui.ENTER_MSG[err];
+  const codes = [];
+  if (S.createCode) codes.push(S.createCode);
+  while (codes.length < 5) codes.push(ui.rndCode(5));
+  for (const c of codes) { err = await net.enterRoom(c, { mode: 'create', title, pw, max: S.createMax, map: S.createMap, k: ui.rndCode(10) }); if (err !== 'exists') break; }
+  if (err) { if (err === 'exists' && typeof ui.regenCreateCode === 'function') ui.regenCreateCode(); el.errCreate.textContent = ui.ENTER_MSG[err]; }
 }
 
 net.publishLobby = publishLobby;

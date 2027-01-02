@@ -578,8 +578,8 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   .lcode .lsechead h2 { font-size: 13px; }
   .lfoot { padding-top: 2px; }
   #pMenu[data-ltab="rooms"] .lchat, #pMenu[data-ltab="rooms"] .lusers { display: none; }
-  #pMenu[data-ltab="users"] .lrooms, #pMenu[data-ltab="users"] .lchat, #pMenu[data-ltab="users"] .lfoot { display: none; }
-  #pMenu[data-ltab="chat"] .lrooms, #pMenu[data-ltab="chat"] .lusers, #pMenu[data-ltab="chat"] .lcode, #pMenu[data-ltab="chat"] .lfoot { display: none; }
+  #pMenu[data-ltab="users"] .lrooms, #pMenu[data-ltab="users"] .lchat { display: none; }
+  #pMenu[data-ltab="chat"] .lrooms, #pMenu[data-ltab="chat"] .lusers { display: none; }
   #pMenu[data-ltab="chat"] .lchat .chatlog { min-height: 120px; }
   .lchat .chatin { margin-top: 8px; }
   .lchat .chatin input { height: 44px; }
@@ -711,9 +711,114 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   #pMenu.lobby #a2hs:not([open]) > summary { display: none; }
 }
 
+/* ---------- mobile 3-tab lobby (홈 / 멀티 / 랭킹) — 넓은 화면에서는 .ldesk 대시보드가 보인다 ---------- */
+.ldesk { display: contents; }
+.mmob { display: none; }
+.lside-rest { display: contents; }
+.ltabs-host { display: contents; }
+.d-only { display: none; }
+.mnav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; flex: none; background: #0c1322; border-top: 1px solid #24324d; padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)); }
+.mnav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 50px; border: 0; border-radius: 12px; background: transparent; color: #7f92b5; font-size: 11px; font-weight: 700; padding: 4px 0; }
+.mnav-btn .em { font-size: 18px; line-height: 1.15; }
+.mnav-btn.on { color: var(--accent); background: rgba(255, 200, 87, .1); }
+.mseg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #10192b; border: 1px solid #263552; border-radius: 12px; padding: 4px; }
+.mseg button { min-height: 36px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px; }
+.mseg button.on { background: var(--panel-2); color: var(--accent); border-color: rgba(255, 200, 87, .35); }
+.pill { flex: none; margin-left: auto; font-size: 11px; font-weight: 700; color: #4cc9f0; border: 1px solid rgba(76, 201, 240, .4); background: rgba(76, 201, 240, .1); border-radius: 999px; padding: 4px 9px; white-space: nowrap; }
+.pill.gold { color: var(--accent); border-color: rgba(255, 200, 87, .4); background: rgba(255, 200, 87, .1); }
+.mysum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat-tile { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #141e32; border: 1px solid #263552; border-radius: 12px; padding: 10px 6px; text-align: center; }
+.stat-tile .lbl { font-size: 10.5px; color: var(--muted); }
+.stat-tile .val { font-family: var(--font-display); font-size: 17px; font-weight: 400; color: var(--accent); line-height: 1.2; }
+.stat-tile .tsub { font-size: 10px; color: var(--muted); }
+.conn-line { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 11px; }
+.dot-on { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.dot-on.off { background: var(--danger); }
+.conn-more { color: #6f82a6; }
+.infolist { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.newcoderow { display: flex; align-items: center; gap: 8px; }
+.newcoderow .newcode { flex: 1; min-width: 0; height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--accent); font-family: var(--font-mono); font-size: 17px; letter-spacing: .14em; }
+.newcoderow .btn { min-height: 40px; flex: none; }
+.nickhint { display: none; }
+#pRank #rkHost > .mrank-in { display: grid; gap: 12px; }
+.rank-panel .rk-close { display: inline-flex; align-items: center; justify-content: center; }
+.mrank .rk-close { display: none; }
+.rank-panel .rkl { max-height: 44vh; overflow: auto; }
+.infobtn { min-height: 36px; font-size: 12.5px; color: var(--muted); background: transparent; }
+@media (max-width: 899px), (max-height: 559px) {
+  .ldesk { display: none; }
+  .mmob { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+  .mpane { display: none; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  #pMenu[data-mtab="home"] .mhome, #pMenu[data-mtab="multi"] .mmulti, #pMenu[data-mtab="rank"] .mrank { display: flex; }
+
+  /* 홈 탭: 바로 플레이 */
+  .mhome { gap: 0; padding: 0; }
+  .mhome-top { flex: none; padding: 10px 14px; background: #141e32; border-bottom: 1px solid #1f2d49; }
+  .mhome-top .lme { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .mhome-top .lavatar { width: 40px; height: 40px; border-radius: 12px; font-size: 20px; }
+  .mhome-top .nickfield { gap: 6px; }
+  .mhome-top .nickfield > span { display: none; }
+  .mhome-top .nickfield input { flex: 1; width: auto; min-width: 0; max-width: none; height: 32px; padding: 0 8px; border-radius: 8px; border-color: transparent; background: transparent; font-size: 15px; font-weight: 700; }
+  .mhome-top .nickfield input:focus { border-color: var(--accent); background: var(--bg); }
+  .mhome-top .nickhint { display: inline; flex: none; font-size: 11px; color: #7f92b5; font-weight: 500; }
+  .mhome-main { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 0; }
+  #pMenu.lobby .mhome-main .btn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; min-height: 0; padding: 11px 14px; white-space: normal; }
+  #pMenu.lobby .mhome-main #btnSolo { min-height: 68px; padding: 12px 16px; border-radius: 16px; border: 0; background: linear-gradient(135deg, #ffc857, #ffb238); color: #261800; box-shadow: 0 6px 18px rgba(255, 200, 87, .18); }
+  #btnSolo .mh-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #btnSolo .mh-t { font-size: 19px; font-weight: 800; }
+  #btnSolo .mh-s { font-size: 11.5px; font-weight: 600; color: #4f3605; }
+  #btnSolo .mh-arrow { margin-left: auto; font-size: 24px; font-weight: 900; line-height: 1; }
+  #pMenu.lobby .mhome-main .mcard { border-radius: 14px; background: #172136; border: 1px solid #2c3b5a; }
+  .mcard .mc-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+  .mcard .mc-t { font-size: 15px; font-weight: 800; color: #fff; }
+  .mcard .mc-s { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+  .mhome-util { margin-top: auto; flex: none; padding: 14px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  #pMenu.lobby .mutil { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0; }
+  #pMenu.lobby .mutil .btn { margin: 0; min-height: 42px; padding: 0 8px; border-radius: 12px; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; overflow: hidden; }
+  #pMenu.lobby .mutil .sharebtn svg { flex: none; width: 16px; height: 16px; color: var(--accent); }
+  #pMenu.lobby .mutil .sharebtn { background: linear-gradient(160deg, #1d3557, #162946); border-color: #3f7ad6; color: var(--fg); }
+  #pMenu.lobby .mutil .installbtn { background: #14223e; border-color: #3f6ab8; color: #8ec5ff; }
+  #pMenu.lobby .mutil:has(#btnInstall[hidden]) .sharebtn { grid-column: 1 / -1; }
+  #pMenu.lobby .mutil #a2hs { grid-column: 1 / -1; }
+  #pMenu.lobby .mutil .guide summary { font-size: 12px; }
+
+  /* 멀티 탭: 친구·온라인 */
+  .mmulti { overflow: hidden; gap: 0; padding: 0; }
+  .mmulti-top { flex: none; display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; padding: 10px 12px 8px; }
+  #pMenu.lobby .mmulti-top .btn { min-height: 46px; padding: 0 8px; border-radius: 12px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+  #pMenu.lobby .mmulti-top #btnCreate { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  #pMenu.lobby .mmulti-top #btnQuick { background: #14364a; color: #8ce6ff; border: 1px solid #2b6c8d; }
+  .mmulti-code { flex: none; padding: 0 12px 8px; }
+  .mmulti-err { flex: none; padding: 0 14px 4px; }
+  .mmulti-tabs { flex: none; padding: 0 12px 8px; }
+  #pMenu.lobby .mmulti-tabs .ltabs { padding: 0; }
+  .mmulti-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px; }
+  #pMenu.lobby .mmulti-body .lbody { flex: 1; min-height: 0; padding: 0; gap: 0; }
+  #pMenu.lobby .mmulti-code .lcode { flex: none; background: #141e32; border: 1px solid #2c3b5a; border-radius: 12px; padding: 8px 10px; }
+  #pMenu.lobby .mmulti-code .lcode .lsechead { display: none; }
+  #pMenu.lobby .mmulti-code .lcode .coderow input { height: 40px; background: #0a101c; border-color: #24324d; font-family: var(--font-body); font-size: 15px; letter-spacing: .01em; }
+  #pMenu.lobby .mmulti-code .lcode .coderow .btn { min-height: 40px; padding: 0 14px; font-size: 13px; border-radius: 9px; }
+  .mmulti .conn-line { margin: auto 12px calc(6px + env(safe-area-inset-bottom, 0px)); }
+
+  /* 랭킹 탭: 기록·전적 */
+  .mrank { padding: 10px 12px 12px; }
+  .mrank .mrank-in { display: flex; flex-direction: column; gap: 10px; }
+  .mrank .rk-tabs button { min-height: 38px; font-size: 12.5px; }
+  .mrank .rkl { max-height: none; overflow: visible; gap: 7px; }
+  .mrank .rkl li { background: #141e32; border: 1px solid #23314c; border-radius: 11px; padding: 10px 12px; }
+  .mrank .rkl li.empty { background: transparent; border: 0; }
+  .mrank .rkl li:nth-child(1):not(.empty) { border-color: rgba(255, 200, 87, .55); background: linear-gradient(90deg, rgba(255, 200, 87, .12), #141e32); }
+  .mrank .rkl li:nth-child(1):not(.empty) .rk { color: var(--accent); }
+  .mrank .rkl .sc { color: #4cc9f0; font-size: 13px; font-weight: 600; }
+}
+
 /* ---------- wide screens (PC): full-screen lobby dashboard + 2-column waiting room ---------- */
 @media (min-width: 900px) and (min-height: 560px) {
   :root { --topBar: 58px; }
+  .lme-host { flex: 0 1 360px; min-width: 0; }
+  .lme-host .lme { width: 100%; }
+  .lacts .d-only { display: inline; }
+  .lacts .mh-txt, .lacts .mh-arrow, .lacts .mc-txt, .lacts .pill { display: none; }
   body[data-screen] .top { padding-left: 28px; padding-right: 28px; }
   body[data-screen="menu"] .brand { font-size: 26px; }
 
@@ -745,6 +850,7 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
   .lfoot { padding-top: 0; }
   .lfoot .installbtn { min-height: 44px; font-size: 13px; }
   .lfoot .sharebtn { min-height: 44px; font-size: 13.5px; }
+  .infobtn { min-height: 38px; font-size: 12.5px; }
   #ov.full > .panel:not(.lobby):not(.roombig) { width: min(100% - 40px, 420px); }
   .panel.rank-panel { width: min(100% - 40px, 420px); }
 
@@ -859,78 +965,139 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
     <div class="toast" id="toast" hidden></div>
 
     <div class="ov" id="ov">
-      <section class="panel lobby" id="pMenu" data-ltab="rooms">
-        <div class="lbar">
-          <div class="lme">
-            <div class="lavatar" id="lobbyAvatar" aria-hidden="true">나</div>
-            <div class="lmeinfo">
-              <label class="nickfield"><span>닉네임</span><input id="nick" maxlength="10" autocomplete="off" spellcheck="false"></label>
-              <p class="mestat" id="bestNote"></p>
+      <section class="panel lobby" id="pMenu" data-ltab="rooms" data-mtab="home">
+        <!-- ===== 넓은 화면(PC): 대시보드 ===== -->
+        <div class="ldesk">
+          <div class="lbar">
+            <div class="lme-host" id="lmeHost">
+              <div class="lme">
+                <div class="lavatar" id="lobbyAvatar" aria-hidden="true">나</div>
+                <div class="lmeinfo">
+                  <label class="nickfield"><span>닉네임</span><input id="nick" maxlength="10" autocomplete="off" spellcheck="false"><small class="nickhint" aria-hidden="true">탭해서 변경</small></label>
+                  <p class="mestat" id="bestNote"></p>
+                </div>
+              </div>
+            </div>
+            <div class="lacts" id="lactsBox">
+              <button class="btn primary" id="btnCreate" type="button" disabled><span class="bi">＋</span>방 만들기</button>
+              <button class="btn quick" id="btnQuick" type="button"><span class="bi">⚡</span>빠른 입장</button>
+              <button class="btn" id="btnSolo" type="button"><span class="bi d-only">▶</span><span class="d-only">혼자 기본전</span><span class="mh-txt"><span class="mh-t">▶ 혼자 시작</span><span class="mh-s">선택한 모드로 바로 플레이</span></span><span class="mh-arrow" aria-hidden="true">›</span></button>
+              <button class="btn" id="btnSoloItem" type="button"><span class="bi">◆</span>혼자 아이템전</button>
+              <button class="btn botbtn mcard" id="btnBot" type="button"><span class="bi d-only">◈</span><span class="d-only">AI 대전</span><span class="mc-txt"><span class="mc-t">◈ AI 대전</span><span class="mc-s">보통 · 어려움 · PRO 난이도 선택</span></span><span class="pill gold">PRO 가능</span></button>
+              <button class="btn mcard" id="btnModes" type="button"><span class="bi d-only">◎</span><span class="d-only">도전 모드</span><span class="mc-txt"><span class="mc-t">◎ 도전 모드</span><span class="mc-s">40줄 스프린트 · 점수 타임어택</span></span><span class="pill">기록 도전</span></button>
+              <button class="btn rankbtn" id="btnRank" type="button"><span class="bi">★</span>전체 랭킹</button>
             </div>
           </div>
-          <div class="lacts">
-            <button class="btn primary" id="btnCreate" type="button" disabled><span class="bi">＋</span>방 만들기</button>
-            <button class="btn quick" id="btnQuick" type="button"><span class="bi">⚡</span>빠른 입장</button>
-            <button class="btn" id="btnSolo" type="button"><span class="bi">▶</span>혼자 기본전</button>
-            <button class="btn" id="btnSoloItem" type="button"><span class="bi">◆</span>혼자 아이템전</button>
-            <button class="btn botbtn" id="btnBot" type="button"><span class="bi">◈</span>AI 대전</button>
-            <button class="btn" id="btnModes" type="button"><span class="bi">◎</span>도전 모드</button>
-            <button class="btn rankbtn" id="btnRank" type="button"><span class="bi">★</span>전체 랭킹</button>
-          </div>
-        </div>
-        <div class="ltabs" role="tablist" aria-label="대기실 탭">
-          <button type="button" class="ltab on" data-ltab="rooms" role="tab" aria-selected="true">방 목록 <b id="tabRoomsN"></b></button>
-          <button type="button" class="ltab" data-ltab="users" role="tab" aria-selected="false">접속자 <b id="tabUsersN"></b></button>
-          <button type="button" class="ltab" data-ltab="chat" role="tab" aria-selected="false">채팅 <i class="dotb" id="tabChatDot" hidden></i></button>
-        </div>
-        <div class="lbody">
-          <div class="lmain">
-            <section class="lrooms" aria-label="방 목록">
-              <div class="lsechead"><h2>열린 방</h2><span class="lsecsub" id="roomsSub">불러오는 중…</span></div>
-              <ul class="rooms" id="rooms"></ul>
-              <div class="rooms-empty" id="roomsEmpty" hidden>
-                <div class="re-card" aria-hidden="true">＋</div>
-                <p class="re-t">지금 열린 방이 없어요</p>
-                <p class="re-s">첫 방을 열고 친구를 기다려 보세요.</p>
-                <button class="btn primary" id="btnEmptyCreate" type="button">방 만들기</button>
-              </div>
-            </section>
-            <section class="lchat" aria-label="대기실 채팅">
-              <div class="lsechead"><h2>대기실 채팅</h2><span class="lsecsub">모두에게 보여요</span></div>
-              <ul class="chatlog" id="lchatLog"></ul>
-              <div class="chatin"><input id="lchatIn" maxlength="80" autocomplete="off" placeholder="메시지 입력"><button class="btn primary" id="btnLchat" type="button">보내기</button></div>
-            </section>
-          </div>
-          <aside class="lside">
-            <section class="lusers" aria-label="접속자">
-              <div class="lsechead"><h2>접속자</h2><span class="lsecsub" id="lobbyStat">대기실에 연결하는 중…</span></div>
-              <ul class="users" id="users"></ul>
-            </section>
-            <section class="lcode" aria-label="방 코드로 입장">
-              <div class="lsechead"><h2>방 코드로 입장</h2></div>
-              <div class="coderow">
-                <input id="code" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="방 코드" placeholder="방 코드">
-                <button class="btn primary" id="btnJoin" type="button" disabled>입장</button>
-              </div>
-              <div class="coderow2"><button class="btn sm" id="btnNewCode" type="button">새 코드</button><span class="note">방을 만들 때 쓰는 코드예요</span></div>
-            </section>
-            <div class="lfoot">
-              <button class="btn sharebtn" id="btnShare" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>친구에게 공유하기</button>
-              <button class="btn installbtn" id="btnInstall" type="button" hidden>앱으로 설치 (주소창 없이 전체 화면)</button>
-              <details class="guide" id="a2hs" hidden><summary id="a2hsSum">홈 화면에 추가하는 방법</summary>
-                <ol class="steps" id="a2hsSteps"></ol>
-                <p class="note" id="a2hsNote"></p>
-              </details>
-              <p class="note" id="onlineNote">온라인 연결 확인 중…</p>
-              <p class="err" id="err" role="alert"></p>
+          <div class="ltabs-host" id="ltabsHost">
+            <div class="ltabs" role="tablist" aria-label="대기실 탭">
+              <button type="button" class="ltab on" data-ltab="rooms" role="tab" aria-selected="true">방 목록 <b id="tabRoomsN"></b></button>
+              <button type="button" class="ltab" data-ltab="users" role="tab" aria-selected="false">접속자 <b id="tabUsersN"></b></button>
+              <button type="button" class="ltab" data-ltab="chat" role="tab" aria-selected="false">채팅 <i class="dotb" id="tabChatDot" hidden></i></button>
             </div>
-          </aside>
+          </div>
+          <div class="lbody">
+            <div class="lmain">
+              <section class="lrooms" aria-label="방 목록">
+                <div class="lsechead"><h2>열린 방</h2><span class="lsecsub" id="roomsSub">불러오는 중…</span></div>
+                <ul class="rooms" id="rooms"></ul>
+                <div class="rooms-empty" id="roomsEmpty" hidden>
+                  <div class="re-card" aria-hidden="true">🎮</div>
+                  <p class="re-t">지금 열린 방이 없어요</p>
+                  <p class="re-s">위쪽 [＋ 방 만들기]로 방을 열면 여기에 바로 나타나요.</p>
+                </div>
+              </section>
+              <section class="lchat" aria-label="대기실 채팅">
+                <div class="lsechead"><h2>대기실 채팅</h2><span class="lsecsub">모두에게 보여요</span></div>
+                <ul class="chatlog" id="lchatLog"></ul>
+                <div class="chatin"><input id="lchatIn" maxlength="80" autocomplete="off" placeholder="메시지 입력"><button class="btn primary" id="btnLchat" type="button">보내기</button></div>
+              </section>
+            </div>
+            <aside class="lside">
+              <section class="lusers" aria-label="접속자">
+                <div class="lsechead"><h2>접속자</h2><span class="lsecsub" id="lobbyStat">대기실에 연결하는 중…</span></div>
+                <ul class="users" id="users"></ul>
+              </section>
+              <div class="lside-rest" id="lsideRest">
+                <section class="lcode" aria-label="방 코드로 입장">
+                  <div class="lsechead"><h2>방 코드로 입장</h2></div>
+                  <div class="coderow">
+                    <input id="code" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="방 코드" placeholder="방 코드 입력 (예: 4mwh)">
+                    <button class="btn primary" id="btnJoin" type="button" disabled>입장</button>
+                  </div>
+                </section>
+                <div class="lfoot" id="lfootBox">
+                  <button class="btn sharebtn" id="btnShare" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>친구에게 공유하기</button>
+                  <button class="btn installbtn" id="btnInstall" type="button" hidden>앱으로 설치 (주소창 없이 전체 화면)</button>
+                  <details class="guide" id="a2hs" hidden><summary id="a2hsSum">홈 화면에 추가하는 방법</summary>
+                    <ol class="steps" id="a2hsSteps"></ol>
+                    <p class="note" id="a2hsNote"></p>
+                  </details>
+                </div>
+                <button class="btn infobtn" id="btnInfo" type="button">연결 안내</button>
+                <p class="err" id="err" role="alert"></p>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- ===== 모바일: 홈 / 멀티 / 랭킹 3탭 ===== -->
+        <div class="mmob">
+          <div class="mpane mhome" data-mpane="home" role="tabpanel" aria-label="홈">
+            <div class="mhome-top" id="mHomeTop"></div>
+            <div class="mhome-main" id="mHomeMain">
+              <div class="mseg" id="mSeg" role="group" aria-label="게임 방식">
+                <button type="button" data-mode="classic">기본전</button>
+                <button type="button" data-mode="item">아이템전</button>
+              </div>
+            </div>
+            <div class="mhome-util" id="mHomeUtil"></div>
+          </div>
+
+          <div class="mpane mmulti" data-mpane="multi" role="tabpanel" aria-label="멀티">
+            <div class="mmulti-top" id="mMultiTop"></div>
+            <div class="mmulti-code" id="mMultiCode"></div>
+            <div class="mmulti-err" id="mMultiErr"></div>
+            <div class="mmulti-tabs" id="mMultiTabs"></div>
+            <div class="mmulti-body" id="mMultiBody"></div>
+            <button class="conn-line" id="connLine" type="button" aria-label="연결 상태와 연결 안내">
+              <span class="dot-on" id="connDot"></span><span id="connText">온라인 대기실 연결 중…</span><span class="conn-more" aria-hidden="true">연결 안내 ⓘ</span>
+            </button>
+          </div>
+
+          <div class="mpane mrank" data-mpane="rank" role="tabpanel" aria-label="랭킹">
+            <div class="mrank-in" id="mrankIn">
+              <div class="mysum" aria-label="내 기록 요약">
+                <div class="stat-tile"><span class="lbl">내 순위</span><b class="val" id="myRank">-</b></div>
+                <div class="stat-tile"><span class="lbl">최고 점수</span><b class="val" id="myBest">0</b></div>
+                <div class="stat-tile"><span class="lbl">플레이</span><b class="val" id="myGames">0판</b><small class="tsub" id="myWinRate">기록 없음</small></div>
+              </div>
+              <div class="modepick three rk-tabs" id="rkTabs" role="group" aria-label="랭킹 종류">
+                <button type="button" data-tab="classic">기본전</button>
+                <button type="button" data-tab="item">아이템전</button>
+                <button type="button" data-tab="multi">멀티 승수</button>
+              </div>
+              <p class="note" id="rkNote">불러오는 중…</p>
+              <ol class="plist rank rkl" id="rkList"></ol>
+              <p class="note" id="rkMine"></p>
+              <button class="btn primary rk-close" id="btnRankClose" type="button">닫기</button>
+            </div>
+          </div>
+
+          <nav class="mnav" role="tablist" aria-label="로비 탭">
+            <button type="button" class="mnav-btn on" data-mtab="home" role="tab" aria-selected="true"><span class="em" aria-hidden="true">🏠</span>홈</button>
+            <button type="button" class="mnav-btn" data-mtab="multi" role="tab" aria-selected="false"><span class="em" aria-hidden="true">👥</span>멀티</button>
+            <button type="button" class="mnav-btn" data-mtab="rank" role="tab" aria-selected="false"><span class="em" aria-hidden="true">🏆</span>랭킹</button>
+          </nav>
+          <div id="mPark" hidden></div>
         </div>
       </section>
 
       <section class="panel" id="pCreate" hidden>
         <h2 class="title">방 만들기</h2>
         <label class="field"><span>방 이름</span><input id="rTitle" maxlength="14" autocomplete="off"></label>
+        <div class="field"><span>방 코드 (자동 생성 · 친구에게 알려 주세요)</span>
+          <div class="newcoderow"><b class="newcode" id="newCode">-----</b><button class="btn sm" id="btnNewCode" type="button">↻ 새 코드</button></div>
+        </div>
         <div class="field"><span>게임 방식</span>
           <div class="modepick" id="mpCreate" role="group" aria-label="게임 방식"><button type="button" data-mode="classic">기본전</button><button type="button" data-mode="item">아이템전</button></div>
         </div>
@@ -1097,11 +1264,18 @@ html[data-map="4"] #mapbg .mx4 { opacity: .8; inset: 44% auto auto -340px; width
 
       <section class="panel rank-panel" id="pRank" hidden>
         <h2 class="title">전체 랭킹</h2>
-        <div class="modepick" id="rkTabs" role="group" aria-label="랭킹 종류"><button type="button" data-tab="solo">솔로 최고점</button><button type="button" data-tab="multi">멀티 승수</button></div>
-        <p class="note" id="rkNote">불러오는 중…</p>
-        <ol class="plist rank" id="rkList"></ol>
-        <p class="note" id="rkMine"></p>
-        <button class="btn primary" id="btnRankClose" type="button">닫기</button>
+        <div id="rkHost"></div>
+      </section>
+
+      <section class="panel" id="pInfo" hidden>
+        <h2 class="title">연결 안내</h2>
+        <p class="note" id="onlineNote">온라인 연결 확인 중…</p>
+        <ul class="infolist">
+          <li>방 목록 · 접속자 · 대기실 채팅은 서버 대기실에 저장돼요.</li>
+          <li>방에 들어가면 게임 화면은 친구와 직접 연결(P2P)로 이어지고, 직접 연결이 어려우면 중계 서버를 거쳐요.</li>
+          <li>연결이 불안정하면 잠시 뒤 다시 시도하거나 새로고침해 주세요.</li>
+        </ul>
+        <button class="btn primary" id="btnInfoClose" type="button">닫기</button>
       </section>
 
       <section class="panel bare" id="pCount" hidden>

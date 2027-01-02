@@ -8,11 +8,13 @@ export const el = {
   well: document.querySelector('.well'),
   btnCfg: $('btnCfg'), pCfg: $('pCfg'), updbar: $('updbar'), btnUpd: $('btnUpd'), btnFs: $('btnFs'), btnInstall: $('btnInstall'), btnShare: $('btnShare'), a2hs: $('a2hs'), a2hsSteps: $('a2hsSteps'), a2hsNote: $('a2hsNote'),
   rail: $('rail'), chip: $('chip'), chipText: $('chipText'), dot: $('dot'), btnExit: $('btnExit'), btnPause: $('btnPause'),
-  ov: $('ov'), pMenu: $('pMenu'), pRoom: $('pRoom'), pCount: $('pCount'), pOver: $('pOver'), pPause: $('pPause'), pBot: $('pBot'), pRank: $('pRank'),
-  nick: $('nick'), code: $('code'), btnNewCode: $('btnNewCode'), btnJoin: $('btnJoin'), btnSolo: $('btnSolo'), btnBot: $('btnBot'), btnRank: $('btnRank'),
+  ov: $('ov'), pMenu: $('pMenu'), pRoom: $('pRoom'), pCount: $('pCount'), pOver: $('pOver'), pPause: $('pPause'), pBot: $('pBot'), pRank: $('pRank'), pInfo: $('pInfo'),
+  nick: $('nick'), code: $('code'), btnNewCode: $('btnNewCode'), newCode: $('newCode'), btnJoin: $('btnJoin'), btnSolo: $('btnSolo'), btnBot: $('btnBot'), btnRank: $('btnRank'),
+  btnInfo: $('btnInfo'), btnInfoClose: $('btnInfoClose'), connLine: $('connLine'), connText: $('connText'), connDot: $('connDot'),
+  mTabs: Array.from(document.querySelectorAll('.mnav-btn')), mSeg: $('mSeg'),
   onlineNote: $('onlineNote'), bestNote: $('bestNote'), err: $('err'),
   lobbyStat: $('lobbyStat'), btnCreate: $('btnCreate'), rooms: $('rooms'), roomsEmpty: $('roomsEmpty'), btnSoloItem: $('btnSoloItem'),
-  btnQuick: $('btnQuick'), btnEmptyCreate: $('btnEmptyCreate'), lobbyAvatar: $('lobbyAvatar'), roomsSub: $('roomsSub'),
+  btnQuick: $('btnQuick'), lobbyAvatar: $('lobbyAvatar'), roomsSub: $('roomsSub'),
   tabRoomsN: $('tabRoomsN'), tabUsersN: $('tabUsersN'), tabChatDot: $('tabChatDot'), ltabs: Array.from(document.querySelectorAll('.ltab')),
   holdBox: $('holdBox'), rMode: $('rMode'), rMap: $('rMap'), rMax: $('rMax'), rLock: $('rLock'), rSeatsSub: $('rSeatsSub'),
   pCreate: $('pCreate'), rTitle: $('rTitle'), rPw: $('rPw'), btnMake: $('btnMake'), btnMakeCancel: $('btnMakeCancel'), errCreate: $('errCreate'), descCreate: $('descCreate'),
@@ -64,6 +66,7 @@ export const S = {
   hud: { s: -1, l: -1, v: -1, p: -1, c: -1 },
   toastT: 0, exitArmed: 0, joinPw: '', cfgBack: 'menu', lobbyTab: 'rooms', roomsKey: '', usersKey: '',
   paused: false, variant: 'classic',
+  mtab: 'home', createCode: '',
   botOn: false, botDiff: (() => { const v = lsGet('tt-botdiff'); return v === 'pro' ? 'pro' : v === 'hard' ? 'hard' : 'normal'; })(), botMode: lsGet('tt-botmode') === 'item' ? 'item' : 'classic', bot: null,
   updReady: false,
   // lobby
@@ -74,7 +77,7 @@ export const S = {
   chatLogs: { lobby: [], room: [] }, chatSeen: { lobby: new Map(), room: new Map() },
   chatOut: { lobby: { seq: 0, list: [] }, room: { seq: 0, list: [] } }, lastChatT: -1e9,
   trayKey: '', fxKey: '', last: performance.now(),
-  rankTab: 'solo', rankData: null,
+  rankTab: lsGet('tt-mode') === 'item' ? 'item' : 'classic', rankData: null,
   rankPosted: new Set(), rankRound: null, soloPosted: 0
 };
 

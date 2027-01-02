@@ -135,7 +135,7 @@ def lb_view(doc, uid, now):
     if uid:
         for i, e in enumerate(doc["solo"]):
             if e["u"] == uid:
-                me["solo"] = {"s": e["s"], "l": e["l"], "rank": i + 1}; break
+                me["solo"] = {"s": e["s"], "l": e["l"], "rank": i + 1, "m": e.get("m", "classic")}; break
         for i, e in enumerate(doc["multi"]):
             if e["u"] == uid:
                 me["multi"] = {"w": e["w"], "s": e["s"], "rank": i + 1}; break
