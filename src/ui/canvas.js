@@ -1,5 +1,5 @@
 // 같이 테트리스 — 캔버스 그리기: 보드 · 홀드/다음 · 아이콘 · HUD
-import { COLS, ROWS, COLORS, WELL, GRID, dpr, SHAPES, ITEMS, PS, mulberry32 } from '../config.js';
+import { COLS, ROWS, setCols, COLORS, WELL, GRID, dpr, SHAPES, ITEMS, PS, mulberry32 } from '../config.js';
 import { S, el, ui } from '../state.js';
 import { collide, cellsOf, fxOn } from '../game/board.js';
 
@@ -1119,6 +1119,11 @@ export function draw() {
   ctx.stroke();
   if (S.state === 'watch') {
     const w = ui.watchTarget();
+    if (w && w.b && w.b.length !== COLS * ROWS) {        // 보는 판의 칸 수(10/14)에 맞춘다
+      setCols(w.b.length / ROWS);
+      try { document.body.dataset.share = COLS === 14 ? '1' : '0'; } catch (e) {}
+      ui.layoutSoon(); return;
+    }
     if (w && w.b) {
       for (let i = 0; i < w.b.length; i++) {
         const ch = w.b.charCodeAt(i), x = i % COLS, y = Math.floor(i / COLS);
@@ -1146,10 +1151,45 @@ export function draw() {
       if (G.cur.it && k === G.cur.ci) paintItem(ctx, x * s, y * s, s, G.cur.it);
     });
   }
+  if (S.co && S.state === 'play') drawMate(ctx, G, s);
   if (G.mode === 'item') drawFx(ctx, G, s, W, H);
   // 시한폭탄(13): 심긴 블록 칸 위에 맥동 테두리와 남은 초 숫자(9~1, 3초 이하는 빠르게 점멸)
   if (G.tbs && (S.state === 'play' || S.state === 'practice')) drawTimeBombs(ctx, G, s);
   if (S.paused) { ctx.fillStyle = 'rgba(10,16,28,.72)'; ctx.fillRect(0, 0, W, H); }
+}
+// 합동보드: 동료의 떨어지는 블록(흰 테두리)과 착지 자리(점선), "여기 내가!" 반짝임
+function label(ctx, text, x, y, s, W) {
+  ctx.font = '700 ' + Math.max(10, Math.round(s * 0.72)) + 'px "Noto Sans KR", sans-serif';
+  const w = ctx.measureText(text).width + 10, h = Math.max(14, s * 0.95);
+  const lx = Math.max(1, Math.min(W - w - 1, x - w / 2)), ly = Math.max(1, y - h - 2);
+  ctx.fillStyle = 'rgba(10,16,28,.88)'; ctx.fillRect(lx, ly, w, h);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, lx + w / 2, ly + h / 2 + 0.5);
+}
+function drawMate(ctx, G, s) {
+  const co = S.co, p = co.matePiece, W = COLS * s;
+  ctx.save();
+  if (p) {
+    let gy = 0; while (gy < ROWS && !collide(p, 0, gy + 1)) gy++;
+    const cells = cellsOf(p);
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5;
+    for (const [x, y] of cells) if (y + gy >= 0) ctx.strokeRect(x * s + 2.5, (y + gy) * s + 2.5, s - 5, s - 5);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.78;
+    for (const [x, y] of cells) if (y >= 0) paintCell(ctx, x * s, y * s, s, p.t + 1);
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    for (const [x, y] of cells) if (y >= 0) ctx.strokeRect(x * s + 1, y * s + 1, s - 2, s - 2);
+    const xs = cells.map((c) => c[0]), ys = cells.map((c) => c[1]);
+    const name = ui.mateName ? ui.mateName() : '';
+    if (name) label(ctx, name, (Math.min(...xs) + Math.max(...xs) + 1) / 2 * s, Math.max(s, Math.min(...ys) * s), s, W);
+  }
+  const f = co.flash;
+  if (f && performance.now() < f.until && f.cells.length) {
+    const a = 0.35 + 0.35 * Math.sin(performance.now() / 90);
+    ctx.fillStyle = 'rgba(255,200,87,' + a.toFixed(3) + ')'; ctx.strokeStyle = '#ffc857'; ctx.lineWidth = 2.5;
+    for (const [x, y] of f.cells) { ctx.fillRect(x * s + 1, y * s + 1, s - 2, s - 2); ctx.strokeRect(x * s + 1.5, y * s + 1.5, s - 3, s - 3); }
+    if (f.name) label(ctx, f.name + ': 여기!', (f.cells[0][0] + 0.5) * s, Math.min(...f.cells.map((c) => c[1])) * s, s, W);
+  }
+  ctx.restore();
 }
 function drawTimeBombs(ctx, G, s) {
   const T = G.clock;

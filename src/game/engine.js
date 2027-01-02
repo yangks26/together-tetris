@@ -1,26 +1,42 @@
 // 같이 테트리스 — 라운드 흐름 · presence · 공격 · 전적 · 방 입장/퇴장 · 일시정지
-import { COLS, ROWS, lsGet, lsSet, cleanName, cleanTitle, cleanTl, rid, num, VARIANTS, fmtTime } from '../config.js';
+import { COLS, ROWS, setCols, lsGet, lsSet, cleanName, cleanTitle, cleanTl, rid, num, VARIANTS, fmtTime } from '../config.js';
 import { S, el, ui, game, net, hooks, say, applyMap } from '../state.js';
 import { sfx, buzz } from '../audio/sfx.js';
 import { newGame, fillQueue, boardStr, spawnNext } from './board.js';
-import { handleItems } from './items.js';
+import { handleItems, aliveRivals } from './items.js';
+import { lobbyTeams, cleanTm, cleanTeams, inTeams, isShare, isEnemy, hasFoes, teamOf, myTeam, startProblem, TM_NAMES, SIDE_NAMES } from './team.js';
+import { handleDuel, resetDuel } from './duel.js';
+import { coopInit, handleCoop } from './coop.js';
 
 // ---------- round flow ----------
 export async function holdWake() { try { S.wake = await navigator.wakeLock.request('screen'); } catch (e) { S.wake = null; } }
 export function releaseWake() { try { if (S.wake) S.wake.release(); } catch (e) {} S.wake = null; }
 
-export function beginRound(id, seed, mine, mode) {
+// 판 모양(10칸/14칸)과 팀 정보를 이번 경기에 맞춘다. meta 가 없으면 개인전
+function setupTeams(meta) {
+  const tm = S.nroom && meta ? cleanTm(meta.tm) : 'solo';
+  S.rm = { tm, teams: tm === 'solo' ? {} : cleanTeams(meta.teams) };
+  S.co = null; S.foeSeen = false; resetDuel();
+  setCols(tm === 'share' ? 14 : 10);
+  try { document.body.dataset.share = tm === 'share' ? '1' : '0'; } catch (e) {}
+  if (tm === 'share') S.co = coopInit();
+  if (ui.layoutSoon) ui.layoutSoon();
+}
+export function beginRound(id, seed, mine, mode, meta) {
   mode = mode === 'item' ? 'item' : 'classic';
   S.round = id; S.handled.add(id); S.seen = {}; S.seenIt = {}; S.feedG = {}; S.feedI = {}; S.maxP = 1; S.armed = -1; S.armedAll = false;
   clearTimeout(S.practT); S.myReady = false; if (S.nroom) S.nroom.presence({ rd: 0 }).catch(() => {});
-  S.G = newGame(seed, mode); S.G.variant = (S.nroom || S.botOn) ? 'classic' : S.variant; fillQueue(); S.prevDirty = true;
-  el.cntMode.textContent = mode === 'item' ? '아이템전' : '기본전';
+  setupTeams(meta);
+  if (isShare()) mode = 'classic';                                  // 합동보드는 아이템 없이
+  S.G = newGame(S.co && !S.co.isCap ? (seed ^ 0x5f3759df) >>> 0 : seed, mode); S.G.variant = (S.nroom || S.botOn) ? 'classic' : S.variant; fillQueue(); S.prevDirty = true;
+  el.cntMode.textContent = (inTeams() ? TM_NAMES[S.rm.tm] + ' · ' + (SIDE_NAMES[myTeam()] || '') + ' · ' : '') + (mode === 'item' ? '아이템전' : '기본전');
+  if (S.nroom) S.nroom.presence({ du: null, dp: null, co: null, sb: null, sg: null }).catch(() => {});
   S.state = 'countdown'; S.cdEnd = performance.now() + 3000; S.lastCnt = -1; S.paused = false;
   if (S.botOn && hooks.botBegin) hooks.botBegin(id, mode);
   ui.showPanel('count');
   if (S.nroom) {
     if (mine) {
-      S.nroom.presence({ go: { id, seed: seed >>> 0, mode } }).catch(() => {});
+      S.nroom.presence({ go: { id, seed: seed >>> 0, mode, tm: S.rm.tm, tn: S.rm.teams } }).catch(() => {});
       setTimeout(() => { if (S.nroom) S.nroom.presence({ go: null }).catch(() => {}); }, 4500);
     }
     pushNow();
@@ -32,9 +48,12 @@ export function startPlay() {
   if (document.hidden) setPaused(true);   // 카운트다운 중에 다른 화면으로 갔으면 멈춘 채 시작
 }
 export function newRoundFromMe(mode) {
-  beginRound(rid(), Math.floor(Math.random() * 4294967295), true, mode || S.selMode);
+  if (S.nroom && startProblem()) { say(startProblem(), 2000); return; }
+  const meta = S.nroom && S.tm !== 'solo' ? { tm: S.tm, teams: lobbyTeams() } : null;
+  beginRound(rid(), Math.floor(Math.random() * 4294967295), true, mode || S.selMode, meta);
 }
 export function startSolo(mode, variant) {
+  setupTeams(null);
   S.variant = VARIANTS[variant] ? variant : 'classic';
   if (mode) S.selMode = mode;
   S.botOn = false; S.bot = null; S.others = []; S.myPeer = null; S.maxP = 1; S.targetSel = null;
@@ -76,6 +95,7 @@ export function restartRun() {
 }
 export function die() {
   if (!S.G || S.state === 'over') return;
+  if (S.co && S.state === 'play') { S.G.over = true; hooks.coopDie(); }
   if (S.state === 'practice') { S.G.over = true; sfx('over'); say('다시 해 봐요!'); clearTimeout(S.practT); S.practT = setTimeout(() => { if (S.state === 'practice') newPractice(); }, 1300); return; }
   S.G.over = true; S.G.win = false;
   if (S.botOn) { const b = S.others.find((o) => o.peer === 'bot'); if (b) { b.w = true; b.st = 'over'; } }
@@ -85,7 +105,8 @@ export function die() {
 export function goRoom() {
   if (!S.nroom || S.state !== 'over') return;
   S.state = 'room'; S.myReady = false; S.G = null; S.prevDirty = true; S.paused = false;
-  S.nroom.presence({ rd: 0, g: null, it: null }).catch(() => {});
+  setupTeams(null);
+  S.nroom.presence({ rd: 0, g: null, it: null, du: null, dp: null, co: null, sb: null, sg: null }).catch(() => {});
   pushNow();
   ui.showPanel('room'); ui.refreshRoom(); ui.renderRail(); net.publishLobby(true);
 }
@@ -106,6 +127,7 @@ export function readyInfo() {
 // ---- practice: a private solo game while waiting; the host's start ends it automatically ----
 export function newPractice() {
   clearTimeout(S.practT);
+  setupTeams(null);
   S.G = newGame(Math.floor(Math.random() * 4294967295), 'classic'); fillQueue(); S.prevDirty = true; S.armed = -1; S.armedAll = false;
   S.state = 'practice'; S.paused = false; ui.showPanel(null); spawnNext();
 }
@@ -174,8 +196,7 @@ export function pushNow() {
 // 기본전 공격도 아이템전과 같이 조준(targetSel)한 상대를 우선 공격하고, 미선택/탈락 시 랜덤 생존자를 공격한다.
 export function sendAttack(n) {
   if (S.state !== 'play') return;
-  const pool = S.nroom || S.botOn ? S.others : [];
-  const targets = pool.filter((o) => o.r === S.round && o.st === 'play');
+  const targets = aliveRivals();
   if (!targets.length) return;
   let t = S.targetSel ? targets.find((o) => o.peer === S.targetSel) : null;
   if (!t) t = targets[Math.floor(Math.random() * targets.length)];
@@ -191,7 +212,10 @@ export function norm(p) {
   const d = p.presence || {};
   return {
     peer: p.peer, name: cleanName(d.n),
-    b: typeof d.b === 'string' && d.b.length === COLS * ROWS ? d.b : '',
+    b: typeof d.b === 'string' && (d.b.length === 10 * ROWS || d.b.length === 14 * ROWS) ? d.b : '',
+    tn: d.tn === 1 || d.tn === 2 ? d.tn : 0, tm: cleanTm(d.tm),
+    du: d.du && typeof d.du === 'object' ? d.du : null, dp: d.dp && typeof d.dp === 'object' ? d.dp : null,
+    co: d.co && typeof d.co === 'object' ? d.co : null, sb: d.sb && typeof d.sb === 'object' ? d.sb : null, sg: d.sg && typeof d.sg === 'object' ? d.sg : null,
     s: num(d.s), l: num(d.l),
     st: d.st === 'play' ? 'play' : d.st === 'over' ? 'over' : 'idle',
     r: typeof d.r === 'string' ? d.r.slice(0, 24) : null,
@@ -221,6 +245,7 @@ export function onPeers(ch) {
       if (h.rt) S.roomTitle = h.rt;
       if (h.mx) S.roomMax = h.mx;
       S.roomLocked = h.pl;
+      S.tm = h.tm;
       if (h.mp !== S.roomMap) applyMap(h.mp);
     }
   }
@@ -230,7 +255,7 @@ export function onPeers(ch) {
     if (hh && hh.lr) S.tallied.add(hh.lr);
   }
   if (S.state === 'watch' && !watchTarget()) endWatch();
-  ui.renderRail(); ui.updateChip(); handleStart(); handleGarbage(); handleItems(); ui.handleFeed(); checkWin(); tallyRound(); ui.refreshRoom(); ui.renderPbar(); ui.renderOver(); net.publishLobby();
+  ui.renderRail(); ui.updateChip(); handleStart(); handleCoop(); handleGarbage(); handleItems(); ui.handleFeed(); handleDuel(); checkWin(); tallyRound(); ui.refreshRoom(); ui.renderPbar(); ui.renderOver(); net.publishLobby();
   net.chatPump('room', S.others.map((o) => ({ peer: o.peer, name: o.name, cl: o.cl })));
 }
 // ---- room record: the host counts wins and everybody sees them ----
@@ -245,7 +270,13 @@ export function tallyRound() {
   const rs = S.others.filter((o) => o.r === S.round);
   if (!rs.length || rs.some((o) => o.st === 'play')) return;
   S.tallied.add(S.round);
-  const players = [{ peer: S.myPeer, win: !!G.win }].concat(rs.map((o) => ({ peer: o.peer, win: o.w })));
+  let players = [{ peer: S.myPeer, win: !!G.win }].concat(rs.map((o) => ({ peer: o.peer, win: o.w })));
+  if (inTeams()) {                       // 팀전: 살아남은 팀은 먼저 탈락한 사람까지 모두 1승
+    const w = players.find((p) => p.win);
+    if (!w) return;                      // 협동(상대 팀 없음)은 전적에 넣지 않는다
+    const wt = teamOf(w.peer);
+    players = players.map((p) => ({ peer: p.peer, win: teamOf(p.peer) === wt }));
+  }
   const here = new Set([S.myPeer].concat(S.others.map((o) => o.peer)));
   const next = Object.create(null);
   for (const k of Object.keys(S.tally)) if (here.has(k)) next[k] = S.tally[k];
@@ -261,7 +292,7 @@ export function startWatch() {
   const pl = S.others.filter((o) => o.st === 'play');
   if (!pl.length) return;
   S.watchG = S.state === 'over' ? S.G : null;        // 탈락 뒤 관전이면 끝나고 결과 화면으로 돌아온다
-  S.watchPeer = pl[0].peer; S.targetSel = null;
+  S.watchPeer = pl[0].peer; S.targetSel = null; S.co = null;
   S.state = 'watch'; S.G = null; S.prevDirty = true;
   try { document.body.dataset.watch = '1'; } catch (e) {}
   ui.showPanel(null); ui.renderRail(); ui.layoutSoon();
@@ -285,7 +316,7 @@ export function handleStart() {
     const go = o.go;
     if (!go || typeof go.id !== 'string' || go.id.length > 24 || S.handled.has(go.id)) continue;
     S.handled.add(go.id);
-    if (S.nroom && (S.state === 'room' || S.state === 'over' || S.state === 'practice')) beginRound(go.id, Number(go.seed) >>> 0, false, go.mode);
+    if (S.nroom && (S.state === 'room' || S.state === 'over' || S.state === 'practice')) beginRound(go.id, Number(go.seed) >>> 0, false, go.mode, { tm: go.tm, teams: go.tn });
   }
 }
 export function handleGarbage() {
@@ -294,7 +325,7 @@ export function handleGarbage() {
     const g = o.g;
     if (!g || g.r !== S.round || g.t !== S.myPeer) continue;
     const i = g.i | 0;
-    if (i > (S.seen[o.peer] || 0)) { S.seen[o.peer] = i; const add = Math.max(0, Math.min(8, g.n | 0)); S.G.pend = Math.min(14, S.G.pend + add); if (add) { sfx('garb'); buzz([30, 20, 30]); } }
+    if (i > (S.seen[o.peer] || 0)) { S.seen[o.peer] = i; const add = Math.max(0, Math.min(8, g.n | 0)); S.G.pend = Math.min(14, S.G.pend + add); if (add) { S.G.pendFrom = o.peer; sfx('garb'); buzz([30, 20, 30]); } }
   }
 }
 export function checkWin() {
@@ -307,6 +338,13 @@ export function checkWin() {
   if (!S.nroom) return;
   const rs = S.others.filter((o) => o.r === S.round);
   S.maxP = Math.max(S.maxP, 1 + rs.length);
+  if (inTeams()) {
+    // 팀전: 상대 팀이 모두 탈락(또는 나감)하면 우리 팀 승리. 상대 팀이 없는 협동은 승패 없이 끝까지
+    const foes = rs.filter((o) => isEnemy(o.peer));
+    if (foes.length) S.foeSeen = true;
+    if (hasFoes() && S.foeSeen && foes.every((o) => o.st !== 'play')) winRound();
+    return;
+  }
   if (S.maxP >= 2 && rs.every((o) => o.st !== 'play')) winRound();
 }
 // 봇 대전은 presence 이벤트가 없으므로 프레임 루프에서 공격/승패·상대 미니보드 갱신을 확인한다
@@ -338,6 +376,7 @@ export async function enterRoom(code, opts) {
     S.botOn = false; S.bot = null;
     const r = await S.roomNS.join('tetris-' + code, { mode: opts.mode || 'auto', pw: opts.pw || '', max: opts.max || 8, migrate: true, k: opts.k || '' });
     S.chatLogs.room = []; S.chatSeen.room = new Map(); S.chatOut.room = { seq: 0, list: [] }; net.renderChat('room');
+    S.tm = 'solo'; S.side = 0;
     S.joinPw = opts.pw || ''; S.tally = Object.create(null); S.lastTl = S.tally; S.tallied.clear(); S.watchPeer = null;
     S.nroom = r; S.roomCode = code; S.roomKey = (r && r.__k) || opts.k || ''; S.handled.clear(); S.others = []; S.myPeer = null; S.connected = r.connected();
     S.iAmHost = !!r.isHost;
@@ -349,7 +388,7 @@ export async function enterRoom(code, opts) {
     if (r.onRole) r.onRole(onRole);
     S.myReady = false;
     const pres = { n: S.name, st: 'idle', rd: 0 };
-    if (S.iAmHost) Object.assign(pres, { hs: 1, md: S.selMode, rt: S.roomTitle, mx: S.roomMax, pl: S.roomPw ? 1 : 0, mp: S.roomMap });
+    if (S.iAmHost) Object.assign(pres, { hs: 1, md: S.selMode, tm: S.tm, rt: S.roomTitle, mx: S.roomMax, pl: S.roomPw ? 1 : 0, mp: S.roomMap });
     r.presence(pres).catch(() => {});
     S.state = 'room'; el.roomCode.textContent = code;
     ui.showPanel('room'); ui.updateChip(); ui.refreshRoom(); net.publishLobby(true);
@@ -368,7 +407,7 @@ export function onRole(ev) {
   else if (ev.type === 'host') {
     S.connected = true; S.iAmHost = true; S.roomPw = S.joinPw; S.roomLocked = !!S.joinPw; S.myReady = false; S.tally = S.lastTl;
     if (S.nroom.setMax) S.nroom.setMax(S.roomMax);
-    S.nroom.presence({ hs: 1, md: S.selMode, rt: S.roomTitle, mx: S.roomMax, pl: S.roomPw ? 1 : 0, mp: S.roomMap, rd: 0, tl: S.tally }).catch(() => {});
+    S.nroom.presence({ hs: 1, md: S.selMode, tm: S.tm, rt: S.roomTitle, mx: S.roomMax, pl: S.roomPw ? 1 : 0, mp: S.roomMap, rd: 0, tl: S.tally }).catch(() => {});
     ui.updateChip(); say('이제 내가 방장이에요!'); sfx('join');
     ui.refreshRoom(); ui.renderRail(); ui.renderPbar(); net.publishLobby(true);
   }
@@ -392,12 +431,14 @@ export async function leaveToMenu() {
     if (S.offPeers) S.offPeers(); if (S.offConn) S.offConn();
     S.offPeers = S.offConn = null; S.nroom = null; S.roomCode = ''; S.others = []; S.myPeer = null;
     S.tally = Object.create(null); S.lastTl = S.tally; S.tallied.clear(); S.watchPeer = null; S.watchG = null;
+    S.tm = 'solo'; S.side = 0;
     try { document.body.dataset.watch = '0'; } catch (e) {}      // 관전 중에 나가도 조작 버튼이 숨은 채 남지 않게
     S.iAmHost = false; S.roomTitle = ''; S.roomPw = ''; S.roomLocked = false; S.roomMax = 8; S.roomKey = ''; applyMap(S.cfg.map);
     ui.renderRail(); ui.updateChip(); net.publishLobby(true);
     try { await r.leave(); } catch (e) {}
   }
   releaseWake();
+  setupTeams(null);
   S.state = 'menu'; S.G = null; S.round = null; S.prevDirty = true; S.myReady = false; S.paused = false;
   S.botOn = false; S.bot = null; S.others = []; S.myPeer = null; S.targetSel = null;
   try { document.body.dataset.watch = '0'; } catch (e) {}

@@ -2,6 +2,7 @@
 import { COLS, ROWS, SHAPES, SRS_JLSTZ, SRS_I, COMBO_ATK, pickItem, mulberry32, bombExplode, newTbs, SPRINT_LINES, ULTRA_MS, ITEM_CHANCE, ITEM_GAP } from '../config.js';
 import { S, game, ui, hooks, say } from '../state.js';
 import { sfx, buzz } from '../audio/sfx.js';
+import { frozen } from './duel.js';
 
 export function newGame(seed, mode) {
   return {
@@ -33,7 +34,9 @@ export function fillQueue() {
 export function makePiece(e) {
   const m = SHAPES[e.t][0], n = m.length;
   let first = 0; while (first < n && !m[first].some(Boolean)) first++;
-  return { t: e.t, it: e.it, ci: e.ci, rot: 0, x: Math.floor((COLS - n) / 2), y: -first, bomb: e.bomb ? 1 : 0 };
+  // 합동보드: 대표는 왼쪽, 동료는 오른쪽에서 나와 서로 겹치지 않게 시작한다
+  const mid = S.co ? (S.co.isCap ? COLS / 4 : COLS * 3 / 4) : COLS / 2;
+  return { t: e.t, it: e.it, ci: e.ci, rot: 0, x: Math.floor(mid - n / 2), y: -first, bomb: e.bomb ? 1 : 0 };
 }
 export function cellsOf(p, rot) {
   const m = SHAPES[p.t][rot === undefined ? p.rot : rot], n = m.length, out = [];
@@ -57,7 +60,7 @@ export function spawnNext() {
   G.cur = makePiece(e); S.prevDirty = true; G.lastRot = false;
   if (collide(G.cur)) game.die();
 }
-export const can = () => (S.state === 'play' || S.state === 'practice') && S.G && !S.G.over && !S.paused;
+export const can = () => (S.state === 'play' || S.state === 'practice') && S.G && !S.G.over && !S.paused && !(S.state === 'play' && frozen());   // 기사 대결 중에는 판이 멈춘다
 export function bump() {
   const G = S.G;
   if (collide(G.cur, 0, 1) && G.lockResets < 15) { G.lockT = 0; G.lockResets++; }
@@ -132,8 +135,13 @@ export function isTspin() {
   }
   return k >= 3;
 }
-export function lock(hard) {
+// ext: 합동보드에서 대표가 동료의 블록을 판에 반영할 때 { owner } — 내 블록 흐름(새 블록·보관)은 건드리지 않는다
+export function lock(hard, ext) {
   const G = S.G;
+  if (!ext && S.co && !S.co.isCap) {
+    hooks.mateLock(hard);
+    G.canHold = true; G.lockT = 0; G.lockResets = 0; G.acc = 0; spawnNext(); return;
+  }
   let out = false;
   const tsp = isTspin();
   cellsOf(G.cur).forEach(([x, y], k) => {
@@ -193,7 +201,7 @@ export function lock(hard) {
     if (tsp) G.score += 400 * G.level;
     if (tbDefused) tags.push('시한폭탄 해체!');
   }
-  if (atk > 0 && G.pend > 0) { const c = Math.min(G.pend, atk); G.pend -= c; atk -= c; }
+  if (atk > 0 && G.pend > 0) { const c = Math.min(G.pend, atk); G.pend -= c; atk -= c; if (hooks.duelOffset) hooks.duelOffset(c, ext && ext.owner); }
   if (atk > 0 && (S.nroom || S.botOn)) game.sendAttack(atk);
   if (n === 0 && G.pend > 0) { const k = Math.min(8, G.pend); G.pend -= k; sfx('rise'); sfx('hit'); buzz([40, 30, 40]); if (ui.fx && ui.fx.garbageLanded) ui.fx.garbageLanded(k); if (!addGarbage(k)) { game.die(); return; } }
   if (bombInfo) {
@@ -209,6 +217,7 @@ export function lock(hard) {
   } else if (tsp) { sfx('tspin'); buzz(20); }
   else if (hard) { sfx('drop'); buzz(8); }
   else sfx('lock');
+  if (ext) return;
   G.canHold = true; G.lockT = 0; G.lockResets = 0; G.acc = 0;
   if (G.variant === 'sprint' && G.lines >= SPRINT_LINES) { game.finishRun(); return; }
   spawnNext();
@@ -256,5 +265,8 @@ export function boardStr() {
       if (y >= 0 && y < ROWS) rows[y][x] = (G.cur.it && k === G.cur.ci) ? String.fromCharCode(96 + G.cur.it) : String(G.cur.t + 1);
     });
   }
+  // 합동보드: 구경하는 사람에게는 동료 블록도 함께 보인다
+  const mp = S.co && S.co.matePiece;
+  if (mp && S.state === 'play') for (const [x, y] of cellsOf(mp)) if (y >= 0 && y < ROWS && x >= 0 && x < COLS) rows[y][x] = String(mp.t + 1);
   return rows.map((r) => r.join('')).join('');
 }

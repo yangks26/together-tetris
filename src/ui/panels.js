@@ -6,6 +6,7 @@ import { sfx, buzz } from '../audio/sfx.js';
 import { iconEl } from './canvas.js';
 import { startBotGame } from '../bot/bot.js';
 import { useItem, fireAll, aliveRivals, rivalTap, cancelAim } from '../game/items.js';
+import { TM_NAMES, TM_DESC, SIDE_NAMES, lobbyTeams, startProblem, inTeams, isShare, teamOf, myTeam, isEnemy, hasFoes } from '../game/team.js';
 
 // ---------- 친구에게 공유하기 (#btnShare) ----------
 // 모바일 등 navigator.share 지원 환경 → 시스템 공유 시트 / 미지원(PC 등) → 링크 복사 + 안내 토스트
@@ -128,6 +129,9 @@ function liRow(nameText, scoreText, tagText, tagCls, rank) {
   return li;
 }
 const hueOf = (s) => { let h = 0; s = String(s || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
+function teamTag(t) {
+  const s = document.createElement('span'); s.className = 'tmtag'; s.dataset.t = String(t); s.textContent = SIDE_NAMES[t]; return s;
+}
 function seatCard(p) {
   const li = document.createElement('li');
   li.className = 'seat' + (p.me ? ' me' : '') + (p.host ? ' host' : '');
@@ -139,6 +143,7 @@ function seatCard(p) {
   if (p.me) { const mb = document.createElement('span'); mb.className = 'meb'; mb.textContent = '나'; nm.append(mb); }
   const sub = document.createElement('div'); sub.className = 'seat-sub';
   sub.textContent = (p.playing ? '경기 중' : (p.host ? '방장' : (p.ready ? '준비 완료' : '대기 중'))) + (p.rec || '');
+  if (p.team) sub.prepend(teamTag(p.team), ' ');
   mid.append(nm, sub);
   const tag = document.createElement('span');
   tag.className = 'tag' + (p.host ? ' host' : (p.playing ? ' play' : (!p.host && p.ready ? ' ready' : '')));
@@ -172,6 +177,17 @@ export function refreshRoom() {
   const players = [{ key: myKey, name: S.name, me: true, host: S.iAmHost, ready: S.myReady, playing: false, rec: game.recOf(S.myPeer), seat: seatMap.get(myKey) || 1 }];
   for (const o of S.others) players.push({ key: o.peer, name: o.name, me: false, host: o.hs, ready: !!o.rd, playing: o.st === 'play', rec: game.recOf(o.peer), seat: seatMap.get(o.peer) || (players.length + 1) });
   players.sort((a, b) => a.seat - b.seat);
+  const teams = S.tm === 'solo' ? null : lobbyTeams();
+  if (teams) for (const p of players) p.team = teams[p.key] || 0;
+  // 대전 방식(방장) · 내 팀(모두)
+  el.teamBox.hidden = !S.iAmHost && S.tm === 'solo';
+  el.mpTeam.hidden = !S.iAmHost;
+  el.mpSide.hidden = S.tm === 'solo';
+  el.teamDesc.hidden = S.tm === 'solo';
+  el.teamDesc.textContent = TM_DESC[S.tm] + (S.tm === 'share' ? ' (아이템 없이 진행)' : '');
+  el.rTeam.textContent = TM_NAMES[S.tm];
+  Array.from(el.mpTeam.children).forEach((b) => b.classList.toggle('on', b.dataset.tm === S.tm));
+  Array.from(el.mpSide.children).forEach((b) => b.classList.toggle('on', !!teams && Number(b.dataset.side) === teams[myKey]));
   const cards = players.map(seatCard);
   for (let n = players.length + 1; n <= S.roomMax; n++) cards.push(emptySeat(n));
   el.plist.replaceChildren(...cards);
@@ -185,7 +201,10 @@ export function refreshRoom() {
   el.btnReady.disabled = busy;
   el.btnStart.hidden = !(S.iAmHost && allReady);
   el.btnStart.textContent = guests.length ? '게임 시작' : '혼자 시작하기';
+  const problem = startProblem();
+  el.btnStart.disabled = !!problem;
   el.readyStat.textContent = busy ? '진행 중인 경기가 끝나길 기다리는 중이에요'
+    : problem && (S.iAmHost ? allReady : S.myReady) ? problem
     : S.iAmHost ? (guests.length ? (allReady ? '모두 준비했어요! 게임을 시작하세요' : '준비 ' + rdy + '/' + guests.length + ' · 모두 준비하면 시작 버튼이 나와요') : '친구를 기다리거나 혼자 시작할 수 있어요')
     : (S.myReady ? '준비 완료! 방장이 시작하길 기다려요' : '준비 버튼을 눌러 주세요 (' + done + '/' + total + ' 준비)');
 }
@@ -201,9 +220,22 @@ export function renderOver() {
   el.overSub.textContent = '점수 ' + G.score.toLocaleString('ko-KR') + ' · ' + G.lines + '줄 · 최고 ' + best.toLocaleString('ko-KR') + (G.maxCombo ? ' · 최대 콤보 ' + G.maxCombo : '');
   if (G.variant !== 'classic') el.overSub.textContent = VARIANTS[G.variant] + ' · 점수 ' + G.score.toLocaleString('ko-KR') + ' · ' + G.lines + '줄' + (G.maxCombo ? ' · 최대 콤보 ' + G.maxCombo : '');
   el.overSub.textContent += ' · 플레이 ' + fmtTime(G.clock, G.variant === 'sprint') + ' · 테트리스 ' + G.tetrises + '번' + (G.tspins ? ' · T-스핀 ' + G.tspins + '번' : '');
+  let winTeam = 0;
+  if (inTeams()) {
+    const w = list.find((e) => e.w); if (w) winTeam = teamOf(w.peer);
+    const mates = rs.filter((o) => !isEnemy(o.peer));
+    if (!hasFoes()) el.overTitle.textContent = isShare() ? '합동 게임 끝' : '게임 끝';
+    else if (winTeam) el.overTitle.textContent = winTeam === myTeam() ? '우리 팀 승리!' : '우리 팀 패배';
+    else el.overTitle.textContent = mates.some((o) => o.st === 'play') ? '탈락 · 팀원이 싸우는 중' : '우리 팀 패배';
+  }
   el.rank.hidden = !versus;
   if (versus) {
-    el.rank.replaceChildren(...list.map((e, i) => liRow(e.name + game.recOf(e.peer), e.s.toLocaleString('ko-KR'), e.w ? '우승' : e.st === 'play' ? '경기 중' : '탈락', e.w ? 'win' : e.st === 'play' ? 'play' : '', String(i + 1))));
+    el.rank.replaceChildren(...list.map((e, i) => {
+      const won = winTeam ? teamOf(e.peer) === winTeam : e.w;
+      const li = liRow(e.name + game.recOf(e.peer), e.s.toLocaleString('ko-KR'), won ? (winTeam ? '승리' : '우승') : e.st === 'play' ? '경기 중' : '탈락', won ? 'win' : e.st === 'play' ? 'play' : '', String(i + 1));
+      if (teamOf(e.peer)) li.querySelector('.nm').prepend(teamTag(teamOf(e.peer)), ' ');
+      return li;
+    }));
   }
   const canWatch = !!S.nroom && rs.some((o) => o.st === 'play');
   el.btnOverWatch.hidden = !canWatch;
@@ -234,6 +266,7 @@ export function renderPbar() {
   el.pbReady.disabled = r.busy;
   el.pbStart.hidden = !(S.iAmHost && r.allReady);
   el.pbStart.textContent = r.guests.length ? '게임 시작' : '혼자 시작하기';
+  el.pbStart.disabled = !!startProblem();
   el.pbText.textContent = '연습 중 · ' + (r.busy ? '진행 중인 경기가 끝나길 기다려요'
     : S.iAmHost ? (r.guests.length ? (r.allReady ? '모두 준비 완료!' : '준비 ' + r.rdy + '/' + r.guests.length) : '친구를 기다려요')
     : (S.myReady ? '준비 완료 · 방장이 시작하면 바로 넘어가요' : '준비하면 방장에게 알려요 (' + r.done + '/' + r.total + ')'));
@@ -582,6 +615,9 @@ export function initPanels() {
   el.btnBotCancel.addEventListener('click', () => { showPanel('menu'); });
   el.btnStart.addEventListener('click', () => { if (S.nroom && S.iAmHost && !el.btnStart.hidden && !el.btnStart.disabled) game.newRoundFromMe(); });
   el.btnReady.addEventListener('click', () => { game.setReady(!S.myReady); });
+  Array.from(el.mpTeam.children).forEach((b) => b.addEventListener('click', () => { if (!S.nroom || !S.iAmHost) return; S.tm = b.dataset.tm; S.nroom.presence({ tm: S.tm }).catch(() => {}); refreshRoom(); }));
+  Array.from(el.mpSide.children).forEach((b) => b.addEventListener('click', () => { if (!S.nroom) return; S.side = Number(b.dataset.side); S.nroom.presence({ tn: S.side }).catch(() => {}); refreshRoom(); }));
+  el.btnSignal.addEventListener('pointerdown', (e) => { e.preventDefault(); hooks.signal(); });
   el.pbReady.addEventListener('click', () => { game.setReady(!S.myReady); });
   el.btnPractice.addEventListener('click', game.startPractice);
   el.pbStop.addEventListener('click', () => { if (S.state === 'watch') game.endWatch(); else game.endPractice(); });

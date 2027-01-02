@@ -1,6 +1,8 @@
 // 같이 테트리스 — 상수 · 피스/회전 · 아이템 · 공용 유틸 (의존성 없음)
 
-export const COLS = 10, ROWS = 20;
+export const ROWS = 20;
+export let COLS = 10;                 // 합동보드는 14칸 — 가져다 쓰는 모듈에도 바로 반영된다(라이브 바인딩)
+export const setCols = (n) => { COLS = n === 14 ? 14 : 10; };
 const rootCss = getComputedStyle(document.documentElement);
 export const tok = (n) => rootCss.getPropertyValue(n).trim();
 export const COLORS = [null, tok('--p-i'), tok('--p-o'), tok('--p-t'), tok('--p-s'), tok('--p-z'), tok('--p-j'), tok('--p-l'), tok('--p-g')];
@@ -8,7 +10,7 @@ export const WELL = tok('--well'), GRID = tok('--grid'), ACCENT = tok('--accent'
 export const dpr = Math.min(window.devicePixelRatio || 1, 3);
 
 // 빌드 버전 — version.json 의 v 와 같아야 새 버전 알림이 동작한다 (tests/build_manifest.py 가 맞춘다)
-export const BUILD = '20270101-1231';
+export const BUILD = '20270102-2224';
 
 // ---------- storage helpers ----------
 export const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };

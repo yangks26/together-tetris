@@ -3,6 +3,7 @@ import { COLS, ROWS, COLORS, WELL, ITEMS, lsSet } from '../config.js';
 import { S, el, ui } from '../state.js';
 import { fit } from './canvas.js';
 import { rivalTap } from '../game/items.js';
+import { inTeams, isShare, teamOf, myTeam, isMate, captainOf, members } from '../game/team.js';
 
 export const wideMQ = window.matchMedia ? window.matchMedia('(min-width: 900px) and (min-height: 560px)') : null;
 export const isWide = () => !!(wideMQ && wideMQ.matches);
@@ -14,12 +15,13 @@ const rivalEls = new Map();
 const hueOf = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
 
 export function drawMini(canvas, m, b) {
-  const c = fit(canvas, COLS * m, ROWS * m);
-  c.fillStyle = WELL; c.fillRect(0, 0, COLS * m, ROWS * m);
+  const cols = b ? b.length / ROWS : COLS;
+  const c = fit(canvas, cols * m, ROWS * m);
+  c.fillStyle = WELL; c.fillRect(0, 0, cols * m, ROWS * m);
   if (!b) return;
   for (let i = 0; i < b.length; i++) {
     const ch = b.charCodeAt(i), v = ch - 48;
-    const px = (i % COLS) * m, py = Math.floor(i / COLS) * m;
+    const px = (i % cols) * m, py = Math.floor(i / cols) * m;
     if (ch === 109) {              // 시한폭탄(13)이 심긴 칸 — 붉게 점멸
       const pul = 0.55 + 0.45 * Math.sin(performance.now() / 130 + i);
       c.fillStyle = 'rgba(255,59,48,' + (0.55 + 0.45 * pul).toFixed(3) + ')';
@@ -94,23 +96,33 @@ export function handleFeed() {
   }
 }
 
+// 합동보드는 판 하나에 카드 하나: 팀 대표만 보여 주고, 경기 중에는 우리 판(동료)은 뺀다
+function railList() {
+  if (!isShare() || S.state === 'room' || S.state === 'practice') return S.others;
+  return S.others.filter((o) => captainOf(teamOf(o.peer)) === o.peer && !((S.state === 'play' || S.state === 'countdown') && teamOf(o.peer) === myTeam()));
+}
+const cardName = (o) => {
+  if (!isShare() || !teamOf(o.peer)) return o.name;
+  return members(teamOf(o.peer)).map((p) => (p === S.myPeer ? S.name : (S.others.find((x) => x.peer === p) || {}).name)).filter(Boolean).join('·');
+};
 export function renderRail() {
   const wide = isWide();
+  const list = railList();
   const waitSeats = wide && S.state === 'practice' && !!S.nroom;   // PC practice: show every seat, empty ones too (the waiting room has its own seat cards now)
-  const showRail = waitSeats || (S.others.length > 0 && S.state !== 'room' && S.state !== 'practice');
+  const showRail = waitSeats || (list.length > 0 && S.state !== 'room' && S.state !== 'practice');
   el.rail.hidden = !showRail;
-  el.rail.className = 'rail' + (S.others.length >= 5 && !wide ? ' dense' : '');
+  el.rail.className = 'rail' + (list.length >= 5 && !wide ? ' dense' : '');
   el.rail.dataset.aim = S.armed >= 0 || S.armedAll ? '1' : '0';
   const app = document.getElementById('app');
   if (app) app.classList.toggle('rv', showRail);   // className 덮어쓰기는 layout() 이 붙인 tight 등을 지우므로 classList 로 토글
   el.rzoom.hidden = wide || isShort() || !showRail || !!S.railCompact;
   el.rzoom.textContent = S.railBig ? '작게' : '크게';
   const empties = waitSeats ? Math.max(0, S.roomMax - 1 - S.others.length) : 0;
-  const m = railCell(S.others.length + empties, wide);
+  const m = railCell(list.length + empties, wide);
   const seatMap = seats();
   el.gchat.hidden = !(wide && showRail && !S.botOn);   // AI 봇 대전에는 채팅 상자가 필요 없다
   const keep = new Set();
-  for (const o of S.others) {
+  for (const o of list) {
     keep.add(o.peer);
     let it = rivalEls.get(o.peer);
     if (!it) {
@@ -129,7 +141,9 @@ export function renderRail() {
       box.addEventListener('click', () => { rivalTap(peerId); });
       it = { box, cvs, nm, sc, sn, fxo, fxT: 0 }; rivalEls.set(o.peer, it);
     }
-    it.nm.textContent = o.name;
+    it.nm.textContent = cardName(o);
+    it.box.dataset.team = inTeams() && S.state !== 'practice' ? String(teamOf(o.peer) || '') : '';
+    it.box.dataset.mate = isMate(o.peer) && S.state !== 'practice' ? '1' : '0';
     it.sn.textContent = String(seatMap.get(o.peer) || '');
     it.nm.style.color = 'hsl(' + hueOf(o.peer) + ' 70% 75%)';
     it.sc.textContent = waitSeats ? (o.st === 'play' ? '경기 중' : (o.hs ? '방장' : (o.rd ? '준비' : '대기'))) + ui.recOf(o.peer, true) : (o.s.toLocaleString('ko-KR') + ui.recOf(o.peer, true));

@@ -28,6 +28,8 @@ export const el = {
   toast: $('toast'), stScore: $('stScore'), stLines: $('stLines'), stLevel: $('stLevel'),
   rzoom: $('rzoom'), tray: $('tray'), fxbar: $('fxbar'), cntMode: $('cntMode'), slots: [0, 1, 2, 3, 4].map((i) => $('slot' + i)), btnAll: $('btnAll'), btnOverWatch: $('btnOverWatch'), picker: $('picker'),
   pauseSub: $('pauseSub'), btnResume: $('btnResume'), btnRestart: $('btnRestart'), btnPauseCfg: $('btnPauseCfg'), goal: $('goal'), goalLbl: $('goalLbl'), goalVal: $('goalVal'), pModes: $('pModes'), btnModes: $('btnModes'), modeBests: $('modeBests'), btnPauseQuit: $('btnPauseQuit'),
+  teamBox: $('teamBox'), mpTeam: $('mpTeam'), mpSide: $('mpSide'), teamDesc: $('teamDesc'), rTeam: $('rTeam'), coopbar: $('coopbar'), btnSignal: $('btnSignal'),
+  duel: $('duel'), duelCv: $('duelCv'), duelSub: $('duelSub'), duelA: $('duelA'), duelB: $('duelB'), duelBar: $('duelBar'), duelMoves: $('duelMoves'),
   mpBotMode: $('mpBotMode'), mpBotDiff: $('mpBotDiff'), descBot: $('descBot'), btnBotStart: $('btnBotStart'), btnBotCancel: $('btnBotCancel'),
   rkTabs: $('rkTabs'), rkNote: $('rkNote'), rkList: $('rkList'), rkMine: $('rkMine'), btnRankClose: $('btnRankClose'),
   cfBgm: $('cfBgm'), cfPadHold: $('cfPadHold'), cfMap: $('cfMap')
@@ -48,6 +50,8 @@ export const S = {
   watchPeer: null, watchG: null, tally: Object.create(null), lastTl: Object.create(null), tallied: new Set(),
   setV: { mode: 'classic', map: 0, max: 4 }, emptyEls: [],
   handled: new Set(), seen: {}, seenIt: {},
+  tm: 'solo', side: 0, rm: { tm: 'solo', teams: {} }, co: null, foeSeen: false,   // 팀전·합동보드
+  duel: null, duelSeen: new Set(), duelN: 0, duelCool: 0, resumeAt: 0,        // 기사 대결
   selMode: lsGet('tt-mode') === 'item' ? 'item' : 'classic',
   targetSel: null, armed: -1, armedAll: false, lastPush: 0, wake: null,
   name: (lsGet('tt-name') || '').slice(0, 10) || ('플레이어' + (10 + Math.floor(Math.random() * 90))),

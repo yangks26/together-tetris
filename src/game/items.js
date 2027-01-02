@@ -2,6 +2,7 @@
 import { COLS, ROWS, ITEMS, BAG, swirlRows, bombExplode, TIME_BOMB_MS, TIME_BOMB_BOOST_MS, plantTimeBomb, clearBottomRows } from '../config.js';
 import { S, ui, hooks, say } from '../state.js';
 import { can, unstick } from './board.js';
+import { isEnemy, isShare, teamOf, captainOf } from './team.js';
 import { sfx, buzz } from '../audio/sfx.js';
 
 export function gainItem(id) {
@@ -23,7 +24,8 @@ export function clearBottom(k) {
 }
 export function aliveRivals() {
   const live = S.nroom || S.botOn ? S.others : [];
-  return live.filter((o) => o.r === S.round && o.st === 'play');
+  // 팀전: 상대 팀만. 합동보드: 상대 팀마다 판을 관리하는 대표 한 명
+  return live.filter((o) => o.r === S.round && o.st === 'play' && isEnemy(o.peer) && (!isShare() || captainOf(teamOf(o.peer)) === o.peer));
 }
 // 공격 아이템 발사: 로그 기록 + (발사 측) 슬롯→상대 카드로 날아가는 빔·착탄 이펙트 + 봇 전달
 export function sendItem(id, target, boost, slotIdx, delay) {
@@ -114,6 +116,7 @@ export function rivalTap(peer) {
   const o = S.others.find((x) => x.peer === peer);
   if (!o) return;
   if (S.state === 'watch') { if (o.st === 'play') { S.watchPeer = peer; S.targetSel = peer; ui.renderRail(); ui.renderPbar(); } return; }
+  if (S.state === 'play' && !isEnemy(peer)) { say('우리 편이에요'); return; }
   if (S.armedAll && can() && S.G.mode === 'item') {
     if (!(o.r === S.round && o.st === 'play')) { say('이미 탈락한 상대예요'); return; }
     S.targetSel = peer; fireAll(); ui.renderRail();
@@ -130,7 +133,7 @@ export function rivalTap(peer) {
   ui.renderRail();
 }
 export function cancelAim() { S.armed = -1; S.armedAll = false; }
-export function applyAttack(id, from, boost) {
+export function applyAttack(id, from, boost, fromPeer) {
   const G = S.G;
   if (!G || !ITEMS[id]) return;
   if (G.fx.shield) {
@@ -140,7 +143,7 @@ export function applyAttack(id, from, boost) {
     return;
   }
   const m = boost ? 1.5 : 1;
-  if (id === 1) G.pend = Math.min(14, G.pend + (boost ? 5 : 3));
+  if (id === 1) { G.pend = Math.min(14, G.pend + (boost ? 5 : 3)); if (fromPeer) G.pendFrom = fromPeer; }
   else if (id === 2) G.fx.fast = G.clock + 8000 * m;
   else if (id === 3) G.fx.rev = G.clock + 8000 * m;
   else if (id === 4) { G.fx.fog = G.clock + 6000 * m; G.fx.fogT0 = G.clock; }
@@ -169,7 +172,7 @@ export function handleItems() {
     for (const e of fresh) {
       top = Math.max(top, e.i | 0);
       const k = e.k | 0;
-      if (e.t === S.myPeer && k >= 1 && ITEMS[k] && ITEMS[k].kind === 'atk') applyAttack(k, o.name, e.x === 1);
+      if (e.t === S.myPeer && k >= 1 && ITEMS[k] && ITEMS[k].kind === 'atk') applyAttack(k, o.name, e.x === 1, o.peer);
     }
     S.seenIt[o.peer] = top;
   }

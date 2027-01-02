@@ -5,6 +5,9 @@ import { bgmTick } from './audio/bgm.js';
 import { update as updateGame } from './game/board.js';
 import './game/items.js';
 import './game/engine.js';
+import { frozen, duelTick } from './game/duel.js';
+import { coopTick, mateName } from './game/coop.js';
+import { initDuelUi, syncDuel } from './ui/duel.js';
 import { botTick } from './bot/bot.js';
 import { initCanvas, draw, drawPreviews, syncHud } from './ui/canvas.js';
 import { ITEMS, ITEM_W, pickItem, SPRINT_LINES, ULTRA_MS, fmtTime } from './config.js';
@@ -24,12 +27,14 @@ function step(now, dt) {
     if (left <= 0) game.startPlay();
   }
   if (S.state === 'play') {
-    if (!S.paused) { updateGame(dt); if (S.botOn) botTick(dt); }
+    if (!S.paused && !frozen()) { updateGame(dt); if (S.botOn) botTick(dt); }
+    if (S.co) coopTick();
     if (S.botOn) game.botPoll();
     if (S.nroom && now - S.lastPush > 140) game.pushNow();
   } else if (S.state === 'practice') {
     if (!S.paused) updateGame(dt);
   }
+  duelTick();
 }
 function frame(now) {
   const dt = Math.min(50, Math.max(0, now - S.last)); S.last = now;
@@ -38,6 +43,8 @@ function frame(now) {
   if (S.prevDirty) { drawPreviews(); S.prevDirty = false; }
   syncHud();
   syncItems();
+  syncDuel();
+  syncCoopBar();
   syncGoal();
   fxTick(dt);
   inputTick(dt);
@@ -46,6 +53,11 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+ui.mateName = mateName;
+function syncCoopBar() {
+  const on = !!S.co && !!S.co.mate && (S.state === 'play' || S.state === 'countdown');
+  if (el.coopbar.hidden === on) { el.coopbar.hidden = !on; ui.layoutSoon(); }
+}
 // 40줄·2분 모드의 남은 목표
 function syncGoal() {
   const G = S.G;
@@ -94,6 +106,7 @@ initCanvas();
 initLeaderboard();
 initInput();
 initPanels();
+initDuelUi();
 showPanel('menu');
 try { window.__tt = { S, ui, game, hooks, sfxLog, ITEMS, ITEM_W, pickItem }; } catch (e) {}
 requestAnimationFrame(frame);

@@ -1,6 +1,6 @@
 {
- "v": "20270101-1231",
- "built": "2027-01-01T03:31:47Z",
+ "v": "20270102-2224",
+ "built": "2027-01-02T13:24:59Z",
  "files": [
   "index.html",
   "sw.js",
@@ -21,8 +21,11 @@
   "src/bot/bot.js",
   "src/config.js",
   "src/game/board.js",
+  "src/game/coop.js",
+  "src/game/duel.js",
   "src/game/engine.js",
   "src/game/items.js",
+  "src/game/team.js",
   "src/leaderboard.js",
   "src/main.js",
   "src/net/lobby.js",
@@ -30,6 +33,7 @@
   "src/net/room.js",
   "src/state.js",
   "src/ui/canvas.js",
+  "src/ui/duel.js",
   "src/ui/fx.js",
   "src/ui/input.js",
   "src/ui/keys.js",
